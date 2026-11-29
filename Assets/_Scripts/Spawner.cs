@@ -2,12 +2,43 @@ using UnityEngine;
 
 public class Spawner : MonoBehaviour
 {
+    [Tooltip("Перетащи сюда родительский объект, внутри которого лежат все плейсы по порядку")]
+    public Transform placesParent;
+    public TrophyManager trophyManager;
+
+    [HideInInspector]
     public GameObject[] places;
     public GameObject prefabEnemy;
     public Billboard3DTextManager billboard3DTextManager;
 
+    [Header("Настройка прогрессии кубков")]
+    public int baseDefaultTrophy = 5;
+    public int baseDonatTrophy = 10;
+    public bool useTrophyMultiplier = true;
+    public float stageTrophyMultiplier = 1.25f;
+    public int stepDefaultTrophy = 5;
+    public int stepDonatTrophy = 10;
+
+    [Header("Настройка прогрессии врагов")]
+    [Tooltip("Вкл = умножается каждый этап, Выкл = прибавляется фиксированный шаг")]
+    public bool useEnemyMultiplier = true;
+    public float enemyHpMultiplier = 1.22f;   // +22% ХП за каждый этап
+    public float enemyDmgMultiplier = 1.18f;  // +18% урона за каждый этап
+    public int stepEnemyHp = 150;             // Если useEnemyMultiplier выключен
+    public int stepEnemyDmg = 35;
+
     void Start()
     {
+        if (placesParent != null)
+        {
+            int count = placesParent.childCount;
+            places = new GameObject[count];
+            for (int i = 0; i < count; i++)
+            {
+                places[i] = placesParent.GetChild(i).gameObject;
+            }
+        }
+
         for (int i = 0; i < places.Length; i++)
         {
             if (places[i] == null) continue;
@@ -17,6 +48,30 @@ public class Spawner : MonoBehaviour
             {
                 trigger.placeIndex = i;
                 trigger.spawner = this;
+
+                if (trigger.trophyManager == null && trophyManager != null)
+                {
+                    trigger.trophyManager = trophyManager;
+                }
+
+                trigger.UpdateEtapText();
+
+                int currentDefaultReward;
+                int currentDonatReward;
+
+                if (useTrophyMultiplier)
+                {
+                    float power = Mathf.Pow(stageTrophyMultiplier, i);
+                    currentDefaultReward = Mathf.RoundToInt(baseDefaultTrophy * power);
+                    currentDonatReward = Mathf.RoundToInt(baseDonatTrophy * power);
+                }
+                else
+                {
+                    currentDefaultReward = baseDefaultTrophy + (i * stepDefaultTrophy);
+                    currentDonatReward = baseDonatTrophy + (i * stepDonatTrophy);
+                }
+
+                trigger.SetupRewards(currentDefaultReward, currentDonatReward);
             }
         }
     }
@@ -33,19 +88,18 @@ public class Spawner : MonoBehaviour
             {
                 GameObject newEnemy = Instantiate(prefabEnemy, spawnPoint.position, spawnPoint.rotation);
                 place.spawnedMobsOnThisPlace.Add(newEnemy);
-                EnemyStats enemyStats = newEnemy.GetComponent<EnemyStats>();
-
-                if (place.placeIndex > 1 && enemyStats != null)
+                
+                EnemyStats enemyStats = newEnemy.GetComponentInChildren<EnemyStats>();
+                if (enemyStats != null)
                 {
-                    int bonusHealth = (place.placeIndex - 2) * 150;
-                    int bonusAtack = (place.placeIndex - 2) * 35;
-
-                    enemyStats.maxHealth += bonusHealth;
-                    enemyStats.currentHealth = enemyStats.maxHealth;
-
-                    enemyStats.AtkDmg_Enemy += bonusAtack;
-
-                    enemyStats.UpdateHealthUI();
+                    enemyStats.SetupStatsForStage(
+                        place.placeIndex,
+                        useEnemyMultiplier,
+                        enemyHpMultiplier,
+                        enemyDmgMultiplier,
+                        stepEnemyHp,
+                        stepEnemyDmg
+                    );
                 }
             }
         }
@@ -61,7 +115,7 @@ public class Spawner : MonoBehaviour
     public void ExitThePlace(PlaceTrigger place)
     {
         place.StopWave();
-        place.ResetBlocks(); // Включаем блоки обратно при выходе с плейса
+        place.ResetBlocks();
 
         foreach (GameObject mob in place.spawnedMobsOnThisPlace)
         {
@@ -75,7 +129,6 @@ public class Spawner : MonoBehaviour
 
         RefreshUi();
     }
-
 
     public void RefreshUi()
     {

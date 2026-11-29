@@ -5,7 +5,7 @@ using TMPro;
 public class EnemyStats : MonoBehaviour
 {
     [Header("Уровень")]
-    public int EnemyLevel;
+    public int EnemyLevel = 1;
 
     [Header("Здоровье врага")]
     public int maxHealth = 100;
@@ -33,6 +33,7 @@ public class EnemyStats : MonoBehaviour
     public int placeIndexEnemy;
 
     private Enemy enemyAI;
+    private bool isInitializedBySpawner = false;
 
     private void Awake()
     {
@@ -46,14 +47,43 @@ public class EnemyStats : MonoBehaviour
 
     private void Start()
     {
-        currentHealth = maxHealth;
-        UpdateHealthUI();
+        // Если враг не был настроен спавнером (например, стоит вручную на сцене)
+        if (!isInitializedBySpawner)
+        {
+            currentHealth = maxHealth;
+            UpdateHealthUI();
+            UpdateLevelText();
+        }
 
         if (healthBarObject != null)
         {
             healthBarObject.SetActive(true);
         }
+    }
 
+    // Вызывается из Spawner сразу после создания врага
+    public void SetupStatsForStage(int stageIndex, bool useMultiplier, float hpMult, float dmgMult, int hpStep, int dmgStep)
+    {
+        isInitializedBySpawner = true;
+        placeIndexEnemy = stageIndex;
+        EnemyLevel = stageIndex + 1;
+
+        if (stageIndex > 0)
+        {
+            if (useMultiplier)
+            {
+                maxHealth = Mathf.RoundToInt(maxHealth * Mathf.Pow(hpMult, stageIndex));
+                AtkDmg_Enemy = Mathf.RoundToInt(AtkDmg_Enemy * Mathf.Pow(dmgMult, stageIndex));
+            }
+            else
+            {
+                maxHealth += stageIndex * hpStep;
+                AtkDmg_Enemy += stageIndex * dmgStep;
+            }
+        }
+
+        currentHealth = maxHealth;
+        UpdateHealthUI();
         UpdateLevelText();
     }
 
@@ -82,7 +112,6 @@ public class EnemyStats : MonoBehaviour
         }
 
         UpdateHealthUI();
-        Debug.Log($"Враг {gameObject.name} получил {damage} урона! Осталось ХП: {currentHealth}/{maxHealth}");
 
         if (enemyAI != null)
         {
@@ -125,14 +154,22 @@ public class EnemyStats : MonoBehaviour
 
         if (healthText != null)
         {
-            healthText.text = $"{currentHealth} / {maxHealth}";
+            healthText.text = $"{FormatNumber(currentHealth)} / {FormatNumber(maxHealth)}";
         }
+    }
+
+    private string FormatNumber(int num)
+    {
+        if (num >= 1000000)
+            return (num / 1000000f).ToString("0.#") + "M";
+        if (num >= 1000)
+            return (num / 1000f).ToString("0.#") + "K";
+        return num.ToString();
     }
 
     private void Die()
     {
         isDead = true;
-        Debug.Log($"Враг {gameObject.name} повержен!");
 
         if (enemyDeathSounds != null && enemyDeathSounds.Length > 0)
         {

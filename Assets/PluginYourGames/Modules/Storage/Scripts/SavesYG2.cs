@@ -23,8 +23,12 @@ namespace YG
 
         // Валюта
         public int current_money = 0;
+        public int current_trophy = 0; // <-- Новое поле для трофеев
         public bool hasMoneySave = false;
         public bool ticketOfTrophyPurchased = false;
 
+        public int bestGearScore = 0;
+        public float totalOnlineSeconds = 0f;
+        public int bestLevel = 0;
     }
 }

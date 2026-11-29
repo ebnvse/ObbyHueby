@@ -17,14 +17,41 @@ public class PlaceTrigger : MonoBehaviour
     public GameObject defaultBlcok;
     public GameObject donatBlcok;
 
+    [Header("Триггеры наград")]
+    public CupTrigger defaultCupTrigger;
+    public CupTrigger donatCupTrigger;
+
+    public int howAddTrohy = 5;
+    public int howAddTrophyDonat = 10;
+
     public List<GameObject> spawnedMobsOnThisPlace = new List<GameObject>();
     private bool isWaveActive = false;
 
-    void Start()
+    public void UpdateEtapText()
     {
+        currentEtap = placeIndex + 1;
+
         if (etapText != null)
         {
             etapText.text = "Этап " + currentEtap.ToString();
+        }
+    }
+
+    public void SetupRewards(int defaultReward, int donatReward)
+    {
+        howAddTrohy = defaultReward;
+        howAddTrophyDonat = donatReward;
+
+        if (defaultCupTrigger != null)
+        {
+            defaultCupTrigger.trophyManager = trophyManager;
+            defaultCupTrigger.SetTrophyAmount(howAddTrohy);
+        }
+
+        if (donatCupTrigger != null)
+        {
+            donatCupTrigger.trophyManager = trophyManager;
+            donatCupTrigger.SetTrophyAmount(howAddTrophyDonat);
         }
     }
 

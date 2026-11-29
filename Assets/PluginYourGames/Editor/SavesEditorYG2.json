@@ -1,0 +1,29 @@
+{
+    "intExample": 5,
+    "strExample": "Hello!",
+    "boolExample": [
+        false,
+        false,
+        false,
+        false
+    ],
+    "idSave": 115,
+    "boughtSwordsIDs": [],
+    "equippedSwordIndex_Model": 0,
+    "currentSharpening_index": 0,
+    "level": 6,
+    "skillPoints": 0,
+    "currentExp": 32,
+    "expToNextLevel": 100,
+    "AtkDmg_Player": 20,
+    "Def_Player": 10,
+    "AtkSpped_Player": 1.0,
+    "Speed_Player": 15.0,
+    "current_money": 0,
+    "current_trophy": 0,
+    "hasMoneySave": false,
+    "ticketOfTrophyPurchased": false,
+    "bestGearScore": 305,
+    "totalOnlineSeconds": 185.4716796875,
+    "bestLevel": 6
+}

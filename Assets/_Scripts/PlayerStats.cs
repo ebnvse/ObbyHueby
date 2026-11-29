@@ -15,7 +15,6 @@ public class PlayerStats : MonoBehaviour
     public float AtkSpped_Player = 1f;
     public float baseAttackCooldown = 0.5f;
     public float Speed_Player = 5f;
-    public TreeTalent treeTalent;
     public PlayerController playerController;
     public AttackController attackController;
     public ParryController parryController;
@@ -82,6 +81,11 @@ public class PlayerStats : MonoBehaviour
     private CharacterController characterController;
     private Rigidbody rb;
     public BuffManager buffManager;
+    public int BaseAtkDmg => Mathf.Max(1, AtkDmg_Player - (buffManager != null ? buffManager.activeBonusAtk : 0));
+    public int BaseDef => Mathf.Max(0, Def_Player - (buffManager != null ? buffManager.activeBonusDef : 0));
+    public float BaseAtkSpeed => Mathf.Max(0.01f, AtkSpped_Player - (buffManager != null ? buffManager.activeBonusAtkSpeed : 0f));
+    public float BaseSpeed => Mathf.Max(0.01f, Speed_Player - (buffManager != null ? buffManager.activeBonusSpeed : 0f));
+
 
     private bool hasLoadedProgress;
     private Coroutine saveCoroutine;
@@ -121,8 +125,6 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-
-
     public void LoadStats()
     {
         if (hasLoadedProgress) return;
@@ -144,11 +146,6 @@ public class PlayerStats : MonoBehaviour
 
         if (YG2.saves.Speed_Player > 0f)
             Speed_Player = YG2.saves.Speed_Player;
-        if (treeTalent != null)
-        {
-            treeTalent.current_score = Mathf.Max(0, YG2.saves.skillPoints);
-            treeTalent.UpdateTalentUI();
-        }
 
         currentExp = Mathf.Clamp(currentExp, 0, Mathf.Max(0, expToNextLevel - 1));
         hasLoadedProgress = true;
@@ -187,21 +184,12 @@ public class PlayerStats : MonoBehaviour
         YG2.saves.currentExp = Mathf.Max(0, currentExp);
         YG2.saves.expToNextLevel = Mathf.Max(1, expToNextLevel);
 
-        // Временные рекламные бафы не должны становиться постоянными
-        // характеристиками после сохранения или перезапуска игры.
-        int temporaryAtk = buffManager != null ? buffManager.activeBonusAtk : 0;
-        int temporaryDef = buffManager != null ? buffManager.activeBonusDef : 0;
-        float temporaryAtkSpeed = buffManager != null ? buffManager.activeBonusAtkSpeed : 0f;
-        float temporarySpeed = buffManager != null ? buffManager.activeBonusSpeed : 0f;
-
-        YG2.saves.AtkDmg_Player = Mathf.Max(1, AtkDmg_Player - temporaryAtk);
-        YG2.saves.Def_Player = Mathf.Max(0, Def_Player - temporaryDef);
-        YG2.saves.AtkSpped_Player = Mathf.Max(0.01f, AtkSpped_Player - temporaryAtkSpeed);
-        YG2.saves.Speed_Player = Mathf.Max(0.01f, Speed_Player - temporarySpeed);
-
-        if (treeTalent != null)
-            YG2.saves.skillPoints = Mathf.Max(0, treeTalent.current_score);
+        YG2.saves.AtkDmg_Player = BaseAtkDmg;
+        YG2.saves.Def_Player = BaseDef;
+        YG2.saves.AtkSpped_Player = BaseAtkSpeed;
+        YG2.saves.Speed_Player = BaseSpeed;
     }
+
 
     public void SaveStats()
     {
@@ -220,7 +208,7 @@ public class PlayerStats : MonoBehaviour
         OnStatsUpdated?.Invoke();
     }
 
-        private IEnumerator SaveQueue()
+    private IEnumerator SaveQueue()
     {
         while (saveRequested)
         {
@@ -250,7 +238,6 @@ public class PlayerStats : MonoBehaviour
         YG2.SaveProgress();
     }
 
-
     private void OnApplicationPause(bool pauseStatus)
     {
         if (pauseStatus)
@@ -269,10 +256,10 @@ public class PlayerStats : MonoBehaviour
         float safeSpeed = Mathf.Clamp(AtkSpped_Player, 1f, 10f);
         attackController.attackCooldown = baseAttackCooldown / safeSpeed;
     }
-        public int CalculationAtackDamagePlayer(int Enemy_Def, int Player_AtackDamage,
+
+    public int CalculationAtackDamagePlayer(int Enemy_Def, int Player_AtackDamage,
         float critChanse, float critMultipler, float damageMultiplier = 1f)
     {
-
         bool isCrit = UnityEngine.Random.value < critChanse;
         int damage;
 
@@ -287,7 +274,6 @@ public class PlayerStats : MonoBehaviour
         }
 
         int finalDamage = Mathf.Max(1, damage);
-
 
         finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * damageMultiplier));
         ShowDamagePopup(finalDamage, isCrit);
@@ -364,7 +350,8 @@ public class PlayerStats : MonoBehaviour
 
         if (rb != null) rb.linearVelocity = Vector3.zero;
 
-        spawner.ClearAllPlaces();
+        if (spawner != null)
+            spawner.ClearAllPlaces();
     }
 
     public void UpdatePlayerStatsUI()
@@ -419,9 +406,6 @@ public class PlayerStats : MonoBehaviour
         NextLevelPlayer = currentLevelPlayer + 1;
         expToNextLevel += 10;
 
-        if (currentLevelPlayer % 5 == 0 && treeTalent != null)
-            treeTalent.AddSkillPoints(1);
-
         maxHealth += 5;
         currentHealth = maxHealth;
         UpdateHealthUI();
@@ -448,5 +432,4 @@ public class PlayerStats : MonoBehaviour
         UpdateExpUIImmediate();
         SaveStats();
     }
-
 }
