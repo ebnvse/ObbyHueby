@@ -89,6 +89,8 @@ public class PlayerStats : MonoBehaviour
 
     public bool HasLoadedProgress => hasLoadedProgress;
 
+    public Spawner spawner;
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
@@ -268,11 +270,8 @@ public class PlayerStats : MonoBehaviour
         attackController.attackCooldown = baseAttackCooldown / safeSpeed;
     }
         public int CalculationAtackDamagePlayer(int Enemy_Def, int Player_AtackDamage,
-        float critChanse, float critMultipler, int enemyLevel, float damageMultiplier = 1f)
+        float critChanse, float critMultipler, float damageMultiplier = 1f)
     {
-        int levelDifference = currentLevelPlayer - enemyLevel;
-        int levelBonusDamage = levelDifference > 0 ? levelDifference * 5 : 0;
-        int totalAttack = Player_AtackDamage + levelBonusDamage;
 
         bool isCrit = UnityEngine.Random.value < critChanse;
         int damage;
@@ -280,17 +279,15 @@ public class PlayerStats : MonoBehaviour
         if (isCrit)
         {
             if (critSound != null) critSound.Play(transform.position, 0.4f);
-            damage = Mathf.RoundToInt(totalAttack * critMultipler) - Enemy_Def;
+            damage = Mathf.RoundToInt(Player_AtackDamage * critMultipler) - Enemy_Def;
         }
         else
         {
-            damage = totalAttack - Enemy_Def;
+            damage = Player_AtackDamage - Enemy_Def;
         }
 
         int finalDamage = Mathf.Max(1, damage);
 
-        if (levelDifference >= 5)
-            finalDamage = Mathf.RoundToInt(finalDamage * 1.7f);
 
         finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * damageMultiplier));
         ShowDamagePopup(finalDamage, isCrit);
@@ -352,7 +349,7 @@ public class PlayerStats : MonoBehaviour
 
     public void TeleportToSpawn()
     {
-        Vector3 targetPosition = new Vector3(0f, respawnHeightY, 0f);
+        Vector3 targetPosition = new Vector3(0f, 4.9f, 18.25f);
 
         if (characterController != null)
         {
@@ -366,6 +363,8 @@ public class PlayerStats : MonoBehaviour
         }
 
         if (rb != null) rb.linearVelocity = Vector3.zero;
+
+        spawner.ClearAllPlaces();
     }
 
     public void UpdatePlayerStatsUI()
@@ -423,7 +422,7 @@ public class PlayerStats : MonoBehaviour
         if (currentLevelPlayer % 5 == 0 && treeTalent != null)
             treeTalent.AddSkillPoints(1);
 
-        maxHealth += 45;
+        maxHealth += 5;
         currentHealth = maxHealth;
         UpdateHealthUI();
 
@@ -434,17 +433,12 @@ public class PlayerStats : MonoBehaviour
         SaveStats();
     }
 
-    public void AddExpToPlayer(int enemyLevel)
+    public void AddExpToPlayer()
     {
         if (!hasLoadedProgress) return;
 
-        float penaltyFactor = Mathf.Pow(expGainMultiplierPerLevel, currentLevelPlayer - 1);
-        float rawExp = baseExpReward * penaltyFactor;
-        int levelDiff = currentLevelPlayer - enemyLevel;
-
-        if (levelDiff >= 7) return;
-        if (levelDiff >= 5) rawExp *= 0.1f;
-        else if (levelDiff >= 3) rawExp *= 0.7f;
+        float levelFactor = Mathf.Pow(expGainMultiplierPerLevel, currentLevelPlayer - 1);
+        float rawExp = baseExpReward * levelFactor;
 
         currentExp += Mathf.Max(1, Mathf.RoundToInt(rawExp));
 
@@ -454,4 +448,5 @@ public class PlayerStats : MonoBehaviour
         UpdateExpUIImmediate();
         SaveStats();
     }
+
 }

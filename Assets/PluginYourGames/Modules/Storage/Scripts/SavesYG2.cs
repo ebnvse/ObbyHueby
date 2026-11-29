@@ -24,5 +24,7 @@ namespace YG
         // Валюта
         public int current_money = 0;
         public bool hasMoneySave = false;
+        public bool ticketOfTrophyPurchased = false;
+
     }
 }

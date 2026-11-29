@@ -23,7 +23,7 @@ MonoBehaviour:
     durationPayPanel: 1
     testBuyFail: 0
     purshases:
-    - id: ironSword
+    - id: Sword50Rub
       title: Sword_Title
       description: Product - Dword
       imageURI: demo image
@@ -32,7 +32,16 @@ MonoBehaviour:
       priceCurrencyCode: YAN
       currencyImageURL: https://yastatic.net/s3/games-static/static-data/images/payments/sdk/currency-icon-s@2x.png
       consumed: 1
-    - id: GoldenSword
+    - id: Sword80Rub
+      title: Sword_Title
+      description: Product - Dword
+      imageURI: demo image
+      price: 660 YAN
+      priceValue: 660
+      priceCurrencyCode: YAN
+      currencyImageURL: https://yastatic.net/s3/games-static/static-data/images/payments/sdk/currency-icon-s@2x.png
+      consumed: 1
+    - id: trophy_ticket
       title: Sword_Title
       description: Product - Dword
       imageURI: demo image
@@ -64,7 +73,7 @@ MonoBehaviour:
     initDelaySimulation: 0
     buildNumber: 20
   Simulation:
-    device: 1
+    device: 0
     language: ru
     enableInterAdv: 1
     advIntervalSimulation: 60

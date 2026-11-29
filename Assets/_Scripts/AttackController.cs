@@ -292,7 +292,6 @@ public class AttackController : MonoBehaviour
                         playerStats.AtkDmg_Player,
                         critChance,
                         playerStats.Critical_Chance_multiplier,
-                        enemyStats.EnemyLevel,
                         damageMultiplier
                     );
 
@@ -300,7 +299,7 @@ public class AttackController : MonoBehaviour
 
                     if (enemyStats.isDead)
                     {
-                        playerStats.AddExpToPlayer(enemyStats.EnemyLevel);
+                        playerStats.AddExpToPlayer();
                     }
 
                     if (attackHitSound != null)

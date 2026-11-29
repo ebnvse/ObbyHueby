@@ -6,7 +6,6 @@ public class EnemyStats : MonoBehaviour
 {
     [Header("Уровень")]
     public int EnemyLevel;
-    public int levelDifferenceThreshold = 5;
 
     [Header("Здоровье врага")]
     public int maxHealth = 100;
@@ -31,8 +30,9 @@ public class EnemyStats : MonoBehaviour
     public AudioClip[] enemyHurtSounds;    // Звуки получения урона врагом
     public AudioClip[] enemyDeathSounds;   // Звуки смерти врага
 
+    public int placeIndexEnemy;
+
     private Enemy enemyAI;
-    private PlayerStats playerStats;
 
     private void Awake()
     {
@@ -44,16 +44,6 @@ public class EnemyStats : MonoBehaviour
         }
     }
 
-    private void OnEnable()
-    {
-        PlayerEvents.OnPlayerLevelChanged += UpdateLevelColor;
-    }
-
-    private void OnDisable()
-    {
-        PlayerEvents.OnPlayerLevelChanged -= UpdateLevelColor;
-    }
-
     private void Start()
     {
         currentHealth = maxHealth;
@@ -61,48 +51,18 @@ public class EnemyStats : MonoBehaviour
 
         if (healthBarObject != null)
         {
-            healthBarObject.SetActive(false);
+            healthBarObject.SetActive(true);
         }
 
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-        {
-            playerStats = playerObj.GetComponentInParent<PlayerStats>();
-        }
-
-        int playerLvl = playerStats != null ? playerStats.currentLevelPlayer : 1;
-        UpdateLevelColor(playerLvl);
+        UpdateLevelText();
     }
 
-    public void UpdateLevelColor(int playerLevel)
+    public void UpdateLevelText()
     {
         if (textEnemyLevel == null) return;
 
         textEnemyLevel.gameObject.SetActive(true);
         textEnemyLevel.text = $"Уровень {EnemyLevel}";
-
-        int levelDifference = EnemyLevel - playerLevel;
-
-        // Красивый светло-синий (голубой) цвет, который хорошо читается на любом фоне
-        Color lightBlue = new Color(0.3f, 0.75f, 1f);
-
-        if (levelDifference < 0)
-        {
-            // Враг младше: плавный переход от белого (0) к светло-синему (-5 и ниже)
-            float t = Mathf.Clamp01(Mathf.Abs(levelDifference) / 5f);
-            textEnemyLevel.color = Color.Lerp(Color.white, lightBlue, t);
-        }
-        else if (levelDifference > 0)
-        {
-            // Враг старше: плавный переход от белого (0) к красному (+5 и выше)
-            float t = Mathf.Clamp01(levelDifference / 5f);
-            textEnemyLevel.color = Color.Lerp(Color.white, Color.red, t);
-        }
-        else
-        {
-            // Уровни полностью равны -> чисто белый
-            textEnemyLevel.color = Color.white;
-        }
     }
 
     public int CalculationAtackDamageEnemy(int Enemy_Atack, int Player_Def)

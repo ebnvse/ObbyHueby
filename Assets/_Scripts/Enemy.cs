@@ -202,26 +202,6 @@ public class Enemy : MonoBehaviour
                 ? enemyStats.CalculationAtackDamageEnemy(enemyAtk, playerDef) 
                 : Mathf.Max(1, enemyAtk - playerDef);
 
-            if (enemyStats != null && playerStats != null)
-            {
-                int levelDifference = enemyStats.EnemyLevel - playerStats.currentLevelPlayer;
-
-                if (levelDifference >= 5)
-                {
-                    finalDamage = Mathf.RoundToInt(finalDamage * 1.7f);
-                }
-                else if (levelDifference <= -10)
-                {
-                    finalDamage = 0;
-                }
-                else if (levelDifference < 0)
-                {
-                    int levelsAboveEnemy = Mathf.Abs(levelDifference);
-                    int damageReduction = levelsAboveEnemy * 3;
-                    finalDamage = Mathf.Max(1, finalDamage - damageReduction);
-                }
-            }
-
             if (playerStats != null && finalDamage > 0)
             {
                 playerStats.TakeDamage(finalDamage);
