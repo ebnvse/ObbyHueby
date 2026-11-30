@@ -3,9 +3,18 @@ using UnityEngine.UI;
 
 public class AbilityCooldownUI : MonoBehaviour
 {
+    public enum AbilitySlot
+    {
+        FirstAttackAbility,
+        SecondHealAbility
+    }
+
     [Header("Ссылки")]
     public AttackController attackController;
     public Image cooldownImage;
+
+    [Header("Какую абилку отслеживать")]
+    public AbilitySlot abilitySlot = AbilitySlot.FirstAttackAbility;
 
     private void Awake()
     {
@@ -20,7 +29,13 @@ public class AbilityCooldownUI : MonoBehaviour
         if (attackController == null || cooldownImage == null)
             return;
 
-        // Плавно меняет fillAmount от 0 (на КД) до 1 (готово)
-        cooldownImage.fillAmount = attackController.AbilityCooldownProgress;
+        if (abilitySlot == AbilitySlot.FirstAttackAbility)
+        {
+            cooldownImage.fillAmount = attackController.AbilityCooldownProgress;
+        }
+        else
+        {
+            cooldownImage.fillAmount = attackController.HealAbilityCooldownProgress;
+        }
     }
 }

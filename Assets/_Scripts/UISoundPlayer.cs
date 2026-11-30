@@ -45,4 +45,40 @@ public class UISoundPlayer : MonoBehaviour
             audioSource.PlayOneShot(clip);
         }
     }
+
+    public void PlayPickUpSwordSounds()
+    {
+        if (soundLibrary == null) return;
+
+        AudioClip clip = soundLibrary.GetSound(6);
+        if (clip != null)
+        {
+            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
+            audioSource.PlayOneShot(clip);
+        }
+    }
+
+    public void PlayBuySomeItem()
+    {
+        if (soundLibrary == null) return;
+
+        AudioClip clip = soundLibrary.GetSound(7);
+        if (clip != null)
+        {
+            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
+            audioSource.PlayOneShot(clip);
+        }
+    }
+
+    public void PlayError()
+    {
+        if (soundLibrary == null) return;
+
+        AudioClip clip = soundLibrary.GetSound(8);
+        if (clip != null)
+        {
+            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
+            audioSource.PlayOneShot(clip);
+        }
+    }
 }

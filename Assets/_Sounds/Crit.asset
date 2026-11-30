@@ -15,9 +15,9 @@ MonoBehaviour:
   clips:
   - {fileID: 8300000, guid: f54655a2af3ab7242aca6ac8ef73cbeb, type: 3}
   mixerGroup: {fileID: 0}
-  minVolume: 0.641
-  maxVolume: 0.635
-  minPitch: 0.95
-  maxPitch: 1.05
+  minVolume: 0.831
+  maxVolume: 0.843
+  minPitch: 1
+  maxPitch: 1
   spatialBlend: 0
   maxDistance: 25

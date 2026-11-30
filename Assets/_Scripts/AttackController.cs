@@ -18,76 +18,90 @@ public class AttackController : MonoBehaviour
     [SerializeField] private SoundEvent playerTakeSelfSoundAtack;
     [SerializeField] private SoundEvent playerTakeSelfSoundUlt;
     [SerializeField] private SoundEvent FlameSound;
+    [Tooltip("ScriptableObject HealAbility (0 - чтение, 1 - подтверждение, 3 - звук хила)")]
+    [SerializeField] private SoundEvent healAbilitySound;
 
     [Header("Управление (Мышь и Клавиатура)")]
-    [Tooltip("Включите, если хотите также атаковать кликом левой кнопки мыши по экрану")]
     [SerializeField] public bool allowMouseClickAttack = false;
-    [Tooltip("Разрешить обычную атаку с клавиатуры")]
     [SerializeField] public bool allowKeyboardAttack = true;
-    [Tooltip("Клавиша обычной атаки на ПК")]
     [SerializeField] public Key keyboardAttackKey = Key.F;
-    [Tooltip("Разрешить активацию абилки с клавиатуры")]
     [SerializeField] public bool allowKeyboardAbility = true;
-    [Tooltip("Клавиша абилки на ПК")]
     [SerializeField] public Key keyboardAbilityKey = Key.Digit1;
+    [Tooltip("Клавиша второй абилки (лечения) на ПК")]
+    [SerializeField] public Key keyboardHealAbilityKey = Key.Digit2;
 
     [Header("Управление (Геймпад)")]
-    [Tooltip("Включите для атаки и абилки с геймпада")]
     [SerializeField] public bool allowGamepadAttack = true;
-    [Tooltip("Кнопка геймпада для обычной атаки (по умолчанию ButtonWest / Квадрат / X)")]
+    [Tooltip("Кнопка геймпада для обычной атаки (Квадрат / X)")]
     [SerializeField] public GamepadButton gamepadAttackButton = GamepadButton.West;
-    [Tooltip("Кнопка геймпада для абилки (по умолчанию ButtonNorth / Треугольник / Y)")]
+    [Tooltip("Кнопка геймпада для первой абилки (Треугольник / Y)")]
     [SerializeField] public GamepadButton gamepadAbilityButton = GamepadButton.North;
+    [Tooltip("Кнопка геймпада для второй абилки лечения (Кружок / B)")]
+    [SerializeField] public GamepadButton gamepadHealAbilityButton = GamepadButton.East;
 
     public event System.Action OnAttackStarted;
     public event System.Action OnAbilityAttackStarted;
+    public event System.Action OnHealAbilityStarted;
     public event System.Action<float> OnAbilityCooldownStarted;
+    public event System.Action<float> OnHealAbilityCooldownStarted;
 
     private bool isAttacking;
     private bool isAbilityOnCooldown;
     private float abilityCooldownTimer;
 
+    private bool isCastingHeal;
+    private bool isHealAbilityOnCooldown;
+    private float healAbilityCooldownTimer;
+
     private Coroutine currentAttackCoroutine;
     private Coroutine currentResetCoroutine;
+    private Coroutine currentHealCoroutine;
 
     public bool IsAbilityOnCooldown => isAbilityOnCooldown;
     public float AbilityCooldownRemaining => Mathf.Max(0f, abilityCooldownTimer);
     public float AbilityCooldownProgress => abilityCooldown > 0f ? Mathf.Clamp01(1f - (abilityCooldownTimer / abilityCooldown)) : 1f;
 
+    public bool IsHealAbilityOnCooldown => isHealAbilityOnCooldown;
+    public float HealAbilityCooldownRemaining => Mathf.Max(0f, healAbilityCooldownTimer);
+    public float HealAbilityCooldownProgress => healAbilityCooldown > 0f ? Mathf.Clamp01(1f - (healAbilityCooldownTimer / healAbilityCooldown)) : 1f;
+
     [Header("Настройки обычной атаки")]
     [SerializeField] private Transform rayOrigin;
     [SerializeField] private float maxDistance = 15f;
-    [Tooltip("Минимальное время между атаками в секундах")]
     [SerializeField] public float attackCooldown = 0.5f;
-    [Tooltip("Задержка урона обычной атаки в секундах")]
     [SerializeField] private float normalDamageDelay = 0.3f;
     [Range(2, 50)]
     [SerializeField] private int rayCount = 5;
     [SerializeField] private float spreadAngle = 45f;
 
-    [Header("Настройки спец. атаки (360°)")]
-    [Tooltip("Множитель урона спец. атаки (например, 2 = 200% от обычного урона)")]
+    [Header("Настройки 1-й спец. атаки (360°)")]
     [SerializeField] public float abilityDamageMultiplier = 2f;
-    [Tooltip("Время перезарядки спец. атаки в секундах")]
     [SerializeField] public float abilityCooldown = 5f;
-    [Tooltip("Блокировка других атак на время анимации ульты")]
     [SerializeField] private float abilityAnimationLock = 0.6f;
     [SerializeField] private float abilityDistance = 15f;
-    [Tooltip("Задержка урона спец. атаки (ульты) в секундах")]
     [SerializeField] private float abilityDamageDelay = 0.3f;
     [Range(12, 72)]
     [SerializeField] private int abilityRayCount = 36;
     [SerializeField] private float abilitySpreadAngle = 360f;
 
-    [Header("Эффект спец. атаки (VFX)")]
-    [Tooltip("Префаб эффекта, который появится при нажатии абилки")]
+    [Header("Эффект 1-й спец. атаки (VFX)")]
     [SerializeField] private GameObject abilityEffectPrefab;
-    [Tooltip("Точка спавна эффекта (если пусто — спавнится в центре персонажа)")]
     [SerializeField] private Transform abilityEffectSpawnPoint;
-    [Tooltip("Привязать ли эффект к персонажу, чтобы он двигался вместе с ним")]
     [SerializeField] private bool attachEffectToPlayer = false;
-    [Tooltip("Через сколько секунд удалить объект эффекта")]
     [SerializeField] private float abilityEffectDuration = 3f;
+
+    [Header("Настройки 2-й абилки (Лечение 10% HP)")]
+    [Range(0.01f, 1f)]
+    [SerializeField] public float healPercent = 0.1f;
+    [SerializeField] public float healAbilityCooldown = 2f;
+    [Tooltip("Пауза после начала чтения заклинания (индекс 0) перед звуком подтверждения (индекс 1)")]
+    [SerializeField] public float delayBeforeConfirmSound = 0.6f;
+    [Tooltip("Пауза после звука подтверждения (индекс 1) перед самим хилом и звуком (индекс 3)")]
+    [SerializeField] public float delayBeforeHealApply = 0.4f;
+    [SerializeField] private GameObject healEffectPrefab;
+    [SerializeField] private Transform healEffectSpawnPoint;
+    [SerializeField] private bool attachHealEffectToPlayer = true;
+    [SerializeField] private float healEffectDuration = 2f;
 
     private readonly HashSet<EnemyStats> hitEnemies = new HashSet<EnemyStats>();
 
@@ -100,6 +114,16 @@ public class AttackController : MonoBehaviour
             {
                 abilityCooldownTimer = 0f;
                 isAbilityOnCooldown = false;
+            }
+        }
+
+        if (isHealAbilityOnCooldown)
+        {
+            healAbilityCooldownTimer -= Time.deltaTime;
+            if (healAbilityCooldownTimer <= 0f)
+            {
+                healAbilityCooldownTimer = 0f;
+                isHealAbilityOnCooldown = false;
             }
         }
 
@@ -131,6 +155,17 @@ public class AttackController : MonoBehaviour
                     AttackAbility();
                 }
             }
+
+            if (allowKeyboardAbility && keyboardHealAbilityKey != Key.None)
+            {
+                bool healPressed = Keyboard.current[keyboardHealAbilityKey].wasPressedThisFrame ||
+                                   (keyboardHealAbilityKey == Key.Digit2 && Keyboard.current.numpad2Key.wasPressedThisFrame);
+
+                if (healPressed)
+                {
+                    UseHealAbility();
+                }
+            }
         }
 
         if (allowGamepadAttack && Gamepad.current != null)
@@ -143,6 +178,10 @@ public class AttackController : MonoBehaviour
             {
                 AttackAbility();
             }
+            else if (Gamepad.current[gamepadHealAbilityButton].wasPressedThisFrame)
+            {
+                UseHealAbility();
+            }
         }
     }
 
@@ -154,6 +193,11 @@ public class AttackController : MonoBehaviour
     public void ClickMobileButtonAbility()
     {
         AttackAbility();
+    }
+
+    public void ClickMobileButtonHealAbility()
+    {
+        UseHealAbility();
     }
 
     private bool IsPointerOverUI()
@@ -216,7 +260,7 @@ public class AttackController : MonoBehaviour
         OnAbilityAttackStarted?.Invoke();
         OnAbilityCooldownStarted?.Invoke(abilityCooldown);
 
-        SpawnAbilityEffect();
+        SpawnVFX(abilityEffectPrefab, abilityEffectSpawnPoint, attachEffectToPlayer, abilityEffectDuration);
 
         if (playerTakeSelfSoundUlt != null) playerTakeSelfSoundUlt.Play(transform.position);
         if (FlameSound != null) FlameSound.Play(transform.position);
@@ -225,21 +269,84 @@ public class AttackController : MonoBehaviour
         currentResetCoroutine = StartCoroutine(ResetAttackRoutine(abilityAnimationLock));
     }
 
-    private void SpawnAbilityEffect()
+    public void UseHealAbility()
     {
-        if (abilityEffectPrefab == null) return;
+        if (playerStats == null || playerStats.isDead) return;
+        if (isCastingHeal || isHealAbilityOnCooldown) return;
+        if (playerStats.currentHealth >= playerStats.maxHealth) return;
 
-        Transform spawnTransform = abilityEffectSpawnPoint != null ? abilityEffectSpawnPoint : transform;
-        GameObject effectInstance = Instantiate(abilityEffectPrefab, spawnTransform.position, spawnTransform.rotation);
+        isCastingHeal = true;
+        isHealAbilityOnCooldown = true;
+        healAbilityCooldownTimer = healAbilityCooldown;
 
-        if (attachEffectToPlayer)
+        OnHealAbilityStarted?.Invoke();
+        OnHealAbilityCooldownStarted?.Invoke(healAbilityCooldown);
+
+        if (currentHealCoroutine != null)
+            StopCoroutine(currentHealCoroutine);
+
+        currentHealCoroutine = StartCoroutine(HealAbilityCastRoutine());
+    }
+
+    private IEnumerator HealAbilityCastRoutine()
+    {
+        // Шаг 1: Чтение заклинания (индекс 0)
+        if (healAbilitySound != null)
+        {
+            healAbilitySound.PlayClipByIndex(0, transform.position);
+        }
+
+        if (delayBeforeConfirmSound > 0f)
+            yield return new WaitForSeconds(delayBeforeConfirmSound);
+
+        if (playerStats == null || playerStats.isDead)
+        {
+            isCastingHeal = false;
+            yield break;
+        }
+
+        // Шаг 2: Подтверждающий звук заклинания (индекс 1)
+        if (healAbilitySound != null)
+        {
+            healAbilitySound.PlayClipByIndex(1, transform.position);
+        }
+
+        if (delayBeforeHealApply > 0f)
+            yield return new WaitForSeconds(delayBeforeHealApply);
+
+        if (playerStats == null || playerStats.isDead)
+        {
+            isCastingHeal = false;
+            yield break;
+        }
+
+        // Шаг 3: Восстановление 10% HP, VFX и звук прибавления ХП (индекс 3)
+        playerStats.HealPercent(healPercent);
+        SpawnVFX(healEffectPrefab, healEffectSpawnPoint, attachHealEffectToPlayer, healEffectDuration);
+
+        if (healAbilitySound != null)
+        {
+            healAbilitySound.PlayClipByIndex(3, transform.position);
+        }
+
+        isCastingHeal = false;
+    }
+
+    private void SpawnVFX(GameObject prefab, Transform customSpawnPoint, bool attachToPlayer, float duration)
+    {
+        if (prefab == null) return;
+
+        Transform spawnTransform = customSpawnPoint != null ? customSpawnPoint : transform;
+        GameObject effectInstance = Instantiate(prefab, spawnTransform.position, spawnTransform.rotation);
+
+        if (attachToPlayer)
         {
             effectInstance.transform.SetParent(spawnTransform);
         }
 
-        if (abilityEffectDuration > 0f)
+        if (duration > 0f)
         {
-            Destroy(effectInstance, abilityEffectDuration);
+            Destroy(effectInstance, duration);
         }
     }
 

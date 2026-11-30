@@ -32,4 +32,32 @@ public class SoundEvent : ScriptableObject
     {
         Play(Vector3.zero, volumeMultiplier);
     }
+
+    // Воспроизведение конкретного клипа по индексу
+    public float PlayClipByIndex(int index, Vector3 position, float volumeMultiplier = 1f)
+    {
+        if (clips == null || index < 0 || index >= clips.Length || clips[index] == null)
+            return 0f;
+
+        AudioClip clip = clips[index];
+        float volume = Random.Range(minVolume, maxVolume) * volumeMultiplier;
+        float pitch = Random.Range(minPitch, maxPitch);
+
+        GameObject tempAudio = new GameObject($"TempAudio_{clip.name}");
+        tempAudio.transform.position = position;
+
+        AudioSource source = tempAudio.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.outputAudioMixerGroup = mixerGroup;
+        source.volume = volume;
+        source.pitch = pitch;
+        source.spatialBlend = spatialBlend;
+        source.maxDistance = maxDistance;
+        source.rolloffMode = AudioRolloffMode.Linear;
+
+        source.Play();
+        Destroy(tempAudio, clip.length / Mathf.Max(0.1f, Mathf.Abs(pitch)) + 0.1f);
+
+        return clip.length;
+    }
 }

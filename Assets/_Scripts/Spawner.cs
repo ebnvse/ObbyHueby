@@ -2,7 +2,16 @@ using UnityEngine;
 
 public class Spawner : MonoBehaviour
 {
-    [Tooltip("Перетащи сюда родительский объект, внутри которого лежат все плейсы по порядку")]
+    [Header("Авто-спавн платформ при старте")]
+    [Tooltip("Префаб платформы (плейса со скриптом PlaceTrigger)")]
+    public GameObject placePrefab;
+    [Tooltip("Сколько платформ заспавнить (если Place Prefab назначен)")]
+    public int placesToSpawnCount = 30;
+    public Vector3 firstPlacePosition = new Vector3(0f, 0f, -117.5f);
+    public Vector3 placeStepOffset = new Vector3(0f, 0f, -70f);
+
+    [Header("Основные ссылки")]
+    [Tooltip("Перетащи сюда родительский объект, внутри которого будут лежать все плейсы")]
     public Transform placesParent;
     public TrophyManager trophyManager;
 
@@ -29,7 +38,22 @@ public class Spawner : MonoBehaviour
 
     void Start()
     {
-        if (placesParent != null)
+        // Если назначен префаб платформы — спавним нужное количество платформ по очереди
+        if (placePrefab != null && placesToSpawnCount > 0)
+        {
+            Transform parentToUse = placesParent != null ? placesParent : transform;
+            places = new GameObject[placesToSpawnCount];
+
+            for (int i = 0; i < placesToSpawnCount; i++)
+            {
+                Vector3 spawnPos = firstPlacePosition + (placeStepOffset * i);
+                GameObject newPlace = Instantiate(placePrefab, spawnPos, placePrefab.transform.rotation, parentToUse);
+                newPlace.name = $"Place_{i + 1}";
+                places[i] = newPlace;
+            }
+        }
+        // Иначе просто собираем уже расставленные на сцене платформы внутри placesParent
+        else if (placesParent != null)
         {
             int count = placesParent.childCount;
             places = new GameObject[count];
@@ -38,6 +62,8 @@ public class Spawner : MonoBehaviour
                 places[i] = placesParent.GetChild(i).gameObject;
             }
         }
+
+        if (places == null) return;
 
         for (int i = 0; i < places.Length; i++)
         {
@@ -74,6 +100,8 @@ public class Spawner : MonoBehaviour
                 trigger.SetupRewards(currentDefaultReward, currentDonatReward);
             }
         }
+
+        RefreshUi();
     }
 
     public void PlayerEnteredPlace(PlaceTrigger place)

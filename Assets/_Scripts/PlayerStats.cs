@@ -333,26 +333,7 @@ public class PlayerStats : MonoBehaviour
         if (deathPanel != null) deathPanel.SetActive(false);
     }
 
-    public void TeleportToSpawn()
-    {
-        Vector3 targetPosition = new Vector3(0f, 4.9f, 18.25f);
 
-        if (characterController != null)
-        {
-            characterController.enabled = false;
-            transform.position = targetPosition;
-            characterController.enabled = true;
-        }
-        else
-        {
-            transform.position = targetPosition;
-        }
-
-        if (rb != null) rb.linearVelocity = Vector3.zero;
-
-        if (spawner != null)
-            spawner.ClearAllPlaces();
-    }
 
     public void UpdatePlayerStatsUI()
     {
@@ -416,6 +397,58 @@ public class PlayerStats : MonoBehaviour
         UpdateExpUIImmediate();
         SaveStats();
     }
+    public void Revenge()
+    {
+        isDead = false;
+
+        if (movementScript != null) movementScript.enabled = true;
+        if (deathPanel != null) deathPanel.SetActive(false);
+
+        Vector3 currentPosition = transform.position;
+        Vector3 targetPosition = currentPosition;
+
+        if (characterController != null)
+        {
+            characterController.enabled = false;
+            transform.position = targetPosition;
+            characterController.enabled = true;
+        }
+        else
+        {
+            transform.position = targetPosition;
+        }
+        currentHealth = maxHealth;
+
+        UpdateHealthUI();
+
+        UpdateExpUIImmediate();
+
+        SaveStats();
+
+        if (spawner != null)
+            spawner.ClearAllPlaces();
+    }
+
+    public void TeleportToSpawn()
+    {
+        Vector3 targetPosition = new Vector3(0f, 4.9f, 18.25f);
+
+        if (characterController != null)
+        {
+            characterController.enabled = false;
+            transform.position = targetPosition;
+            characterController.enabled = true;
+        }
+        else
+        {
+            transform.position = targetPosition;
+        }
+
+        if (rb != null) rb.linearVelocity = Vector3.zero;
+
+        if (spawner != null)
+            spawner.ClearAllPlaces();
+    }
 
     public void AddExpToPlayer()
     {
@@ -431,5 +464,13 @@ public class PlayerStats : MonoBehaviour
 
         UpdateExpUIImmediate();
         SaveStats();
+    }
+    public void HealPercent(float percent)
+    {
+        if (isDead || currentHealth <= 0) return;
+
+        int healAmount = Mathf.Max(1, Mathf.RoundToInt(maxHealth * percent));
+        currentHealth = Mathf.Clamp(currentHealth + healAmount, 0, maxHealth);
+        UpdateHealthUI();
     }
 }

@@ -11,6 +11,7 @@ public class RewarBuf : MonoBehaviour
     public int coins;
     [Tooltip("Новая длительность заточки после просмотра рекламы")]
     public float boostedSharpenDuration = 0.5f;
+    public PlayerStats playerStats;
 
     // Вызов рекламы за вознаграждение
     public void MyRewardAdvShow()
@@ -26,6 +27,17 @@ public class RewarBuf : MonoBehaviour
             if (rewardID == "UpSpeedSharpening" && sharpening != null)
             {
                 sharpening.SetSharpenDuration(boostedSharpenDuration);
+            }
+        });
+    }
+    public void MyRewardAdvShowRevenge()
+    {
+
+        YG2.RewardedAdvShow(rewardID, () =>
+        {
+            if (rewardID == "Revenge" && sharpening != null)
+            {
+                playerStats.Revenge();
             }
         });
     }

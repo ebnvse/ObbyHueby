@@ -19,7 +19,7 @@ namespace YG
         public int AtkDmg_Player = 20;
         public int Def_Player = 10;
         public float AtkSpped_Player = 1f;
-        public float Speed_Player = 15f;
+        public float Speed_Player = 25f;
 
         public int current_money = 0;
         public int current_trophy = 0;
@@ -29,5 +29,8 @@ namespace YG
         public int bestGearScore = 0;
         public float totalOnlineSeconds = 0f;
         public int bestLevel = 0;
+
+        public int bestTrophy = 0;
+        
     }
 }

@@ -60,19 +60,37 @@ public class TrophySwordShopManager : MonoBehaviour
         {
             swordHandler.EquipSwordByIndex(swordIndex);
             RefreshAllStandsUI();
+
+            if (uiSoundPlayer != null)
+            {
+                uiSoundPlayer.PlayPickUpSwordSounds();
+            }
+
             return;
         }
 
         // Если меч ещё не куплен — проверяем, хватает ли трофеев
         int price = (customPrice >= 0) ? customPrice : swordHandler.swords[swordIndex].trophyPrice;
-        if (trophyManager == null || trophyManager.currenTrophy < price) return;
-
-        // Списываем трофеи, выдаём и сохраняем меч
-        trophyManager.Take(price);
-        swordHandler.UnlockAndEquipTrophySword(swordIndex);
+        if (trophyManager != null && trophyManager.currenTrophy >= price)
+        {
+            // Списываем трофеи, выдаём и сохраняем меч
+            trophyManager.Take(price);
+            swordHandler.UnlockAndEquipTrophySword(swordIndex);
+        }
+        else
+        {
+            if (uiSoundPlayer != null)
+            {
+                uiSoundPlayer.PlayError();
+            }
+            return;
+        }
 
         if (uiSoundPlayer != null)
-            uiSoundPlayer.PlaySeccsedSharpeningSounds();
+        {
+            uiSoundPlayer.PlayBuySomeItem();
+            uiSoundPlayer.PlayPickUpSwordSounds();
+        }
 
         RefreshAllStandsUI();
     }
