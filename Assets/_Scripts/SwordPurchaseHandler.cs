@@ -9,19 +9,17 @@ public class SwordPurchaseHandler : MonoBehaviour
     [Serializable]
     public class SwordSlot
     {
-        [Tooltip("Точный ID из компонента PurchaseYG (для стартового меча оставь пустым)")]
         public string productID;
-        [Tooltip("Модель меча в руке игрока")]
+        public string trophySaveID;
+        public int trophyPrice;
+
         public GameObject swordModel;
-        [Tooltip("Объект ауры на мече (необязательно)")]
         public GameObject auraObject;
-        [Tooltip("Материал ауры из папки Assets")]
         public Material auraMaterial;
         public int swordDamage;
     }
 
     [Header("Список всех мечей игрока")]
-    [Tooltip("Элемент 0 — стартовый меч, Элемент 1 и далее — платные мечи")]
     public SwordSlot[] swords;
     public PlayerStats playerStats;
     public Sharpening sharpening;
@@ -40,10 +38,61 @@ public class SwordPurchaseHandler : MonoBehaviour
 
     private void Start()
     {
-        if (YG2.isSDKEnabled)
+        if (YG2.isSDKEnabled || Application.isEditor || Application.platform != RuntimePlatform.WebGLPlayer)
         {
             LoadAndEquipSavedSword();
         }
+    }
+
+    public string GetSwordSaveKey(int index)
+    {
+        if (swords == null || index < 0 || index >= swords.Length) return string.Empty;
+        if (!string.IsNullOrEmpty(swords[index].productID)) return swords[index].productID;
+        if (!string.IsNullOrEmpty(swords[index].trophySaveID)) return swords[index].trophySaveID;
+        return $"sword_index_{index}";
+    }
+
+    public bool IsSwordOwned(int index)
+    {
+        if (swords == null || index < 0 || index >= swords.Length) return false;
+        if (index == 0) return true;
+
+        string key = GetSwordSaveKey(index);
+        return YG2.saves.boughtSwordsIDs != null && YG2.saves.boughtSwordsIDs.Contains(key);
+    }
+
+    public bool IsSwordEquipped(int index)
+    {
+        return YG2.saves.equippedSwordIndex_Model == index;
+    }
+
+    public int GetSwordSharpeningLevel(int index)
+    {
+        if (YG2.saves.swordSharpeningLevels == null)
+            YG2.saves.swordSharpeningLevels = new List<int>();
+
+        while (YG2.saves.swordSharpeningLevels.Count <= index)
+        {
+            YG2.saves.swordSharpeningLevels.Add(0);
+        }
+
+        return Mathf.Max(0, YG2.saves.swordSharpeningLevels[index]);
+    }
+
+    public void UnlockAndEquipTrophySword(int index)
+    {
+        if (swords == null || index < 0 || index >= swords.Length) return;
+
+        if (YG2.saves.boughtSwordsIDs == null)
+            YG2.saves.boughtSwordsIDs = new List<string>();
+
+        string key = GetSwordSaveKey(index);
+        if (!YG2.saves.boughtSwordsIDs.Contains(key))
+        {
+            YG2.saves.boughtSwordsIDs.Add(key);
+        }
+
+        EquipSwordByIndex(index);
     }
 
     private void OnPurchaseSuccess(string id)
@@ -59,11 +108,6 @@ public class SwordPurchaseHandler : MonoBehaviour
 
                 if (!YG2.saves.boughtSwordsIDs.Contains(id))
                     YG2.saves.boughtSwordsIDs.Add(id);
-
-                if (sharpening != null)
-                {
-                    sharpening.ResetUpgrade();
-                }
 
                 EquipSwordByIndex(i);
                 break;
@@ -107,9 +151,11 @@ public class SwordPurchaseHandler : MonoBehaviour
             }
         }
 
+        YG2.saves.equippedSwordIndex_Model = index;
+        int swordUpgradeLevel = GetSwordSharpeningLevel(index);
+
         if (sharpening != null)
         {
-            // Прячем старую ауру перед сменой модели, чтобы не осталась висеть
             if (sharpening.bladeAuraObject != null && sharpening.bladeAuraObject != swords[index].auraObject)
             {
                 sharpening.bladeAuraObject.SetActive(false);
@@ -117,28 +163,32 @@ public class SwordPurchaseHandler : MonoBehaviour
 
             sharpening.bladeAuraObject = swords[index].auraObject;
             sharpening.bladeAuraMaterial = swords[index].auraMaterial;
-            sharpening.RefreshWeaponGlow();
+            sharpening.SwitchToSwordSharpening(index, swordUpgradeLevel);
         }
 
-        YG2.saves.equippedSwordIndex_Model = index;
+        RecalculateCurrentSwordDamage();
 
         if (playerStats != null)
         {
-            if (swords[index].swordDamage > 0)
-            {
-                int sharpeningBonus = (sharpening != null)
-                    ? YG2.saves.currentSharpening_index * sharpening.bonusPerLevel
-                    : 0;
-
-                playerStats.AtkDmg_Player = swords[index].swordDamage + sharpeningBonus;
-            }
-
-            playerStats.UpdatePlayerStatsUI();
             playerStats.SaveStats();
         }
         else
         {
             YG2.SaveProgress();
         }
+    }
+
+    public void RecalculateCurrentSwordDamage()
+    {
+        if (playerStats == null || swords == null || swords.Length == 0) return;
+
+        int index = Mathf.Clamp(YG2.saves.equippedSwordIndex_Model, 0, swords.Length - 1);
+        int swordUpgradeLevel = GetSwordSharpeningLevel(index);
+        int bonusPerLvl = (sharpening != null) ? sharpening.bonusPerLevel : 2;
+        int tempBuffAtk = (playerStats.buffManager != null) ? playerStats.buffManager.activeBonusAtk : 0;
+
+        int baseDmg = swords[index].swordDamage > 0 ? swords[index].swordDamage : 20;
+        playerStats.AtkDmg_Player = Mathf.Max(1, baseDmg + (swordUpgradeLevel * bonusPerLvl) + tempBuffAtk);
+        playerStats.UpdatePlayerStatsUI();
     }
 }

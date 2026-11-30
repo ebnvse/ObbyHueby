@@ -10,8 +10,8 @@ namespace YG
         public List<string> boughtSwordsIDs = new List<string>();
         public int equippedSwordIndex_Model = 0;
         public int currentSharpening_index = 0;
+        public List<int> swordSharpeningLevels = new List<int>();
 
-        // Прогресс персонажа
         public int level = 1;
         public int skillPoints = 0;
         public int currentExp = 0;
@@ -21,9 +21,8 @@ namespace YG
         public float AtkSpped_Player = 1f;
         public float Speed_Player = 15f;
 
-        // Валюта
         public int current_money = 0;
-        public int current_trophy = 0; // <-- Новое поле для трофеев
+        public int current_trophy = 0;
         public bool hasMoneySave = false;
         public bool ticketOfTrophyPurchased = false;
 

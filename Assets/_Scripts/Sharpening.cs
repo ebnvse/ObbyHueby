@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -9,6 +10,7 @@ public class Sharpening : MonoBehaviour
     public PlayerStats playerStats;
     public Money money;
     public UISoundPlayer uISoundPlayer;
+    public SwordPurchaseHandler swordPurchaseHandler;
 
     [Header("UI элементы")]
     public TextMeshProUGUI currentUpgrade_Text;
@@ -50,9 +52,15 @@ public class Sharpening : MonoBehaviour
     private float sharpenTimer;
     private float nextAllowedSharpenTime;
     private int lastClickFrame = -1;
-    private int totalAddedDamage;
+    private int currentSwordIndex = 0;
     private float successEffectTimer;
     private float failedEffectTimer;
+
+    private void Awake()
+    {
+        if (swordPurchaseHandler == null)
+            swordPurchaseHandler = FindFirstObjectByType<SwordPurchaseHandler>();
+    }
 
     private void OnEnable()
     {
@@ -80,17 +88,47 @@ public class Sharpening : MonoBehaviour
         RefreshWeaponGlow();
     }
 
+    private void EnsureListCapacity(int index)
+    {
+        if (YG2.saves.swordSharpeningLevels == null)
+            YG2.saves.swordSharpeningLevels = new List<int>();
+
+        while (YG2.saves.swordSharpeningLevels.Count <= index)
+        {
+            YG2.saves.swordSharpeningLevels.Add(0);
+        }
+    }
 
     public void LoadSharpening()
     {
         if (hasLoadedSharpening) return;
 
-        currentUpgrade = Mathf.Clamp(YG2.saves.currentSharpening_index, 0, maxUpgrade);
-        totalAddedDamage = currentUpgrade * bonusPerLevel;
+        currentSwordIndex = Mathf.Max(0, YG2.saves.equippedSwordIndex_Model);
+        EnsureListCapacity(currentSwordIndex);
+
+        if (currentSwordIndex == 0 && YG2.saves.swordSharpeningLevels[0] == 0 && YG2.saves.currentSharpening_index > 0)
+        {
+            YG2.saves.swordSharpeningLevels[0] = YG2.saves.currentSharpening_index;
+        }
+
+        currentUpgrade = Mathf.Clamp(YG2.saves.swordSharpeningLevels[currentSwordIndex], 0, maxUpgrade);
         hasLoadedSharpening = true;
 
-        // AtkDmg_Player уже хранится как итоговая атака.
-        // Не прибавляем бонус повторно, иначе урон будет удваиваться.
+        UpdateUI();
+        UpdateWeaponGlow();
+    }
+
+    public void SwitchToSwordSharpening(int swordIndex, int savedLevel)
+    {
+        ResetProgressUI();
+        HideAllEffects();
+
+        currentSwordIndex = Mathf.Max(0, swordIndex);
+        EnsureListCapacity(currentSwordIndex);
+
+        currentUpgrade = Mathf.Clamp(savedLevel, 0, maxUpgrade);
+        hasLoadedSharpening = true;
+
         UpdateUI();
         UpdateWeaponGlow();
     }
@@ -130,29 +168,47 @@ public class Sharpening : MonoBehaviour
 
     public void ResetUpgrade()
     {
-        if (!hasLoadedSharpening)
-        {
-            Debug.LogWarning("[Sharpening] Сброс отклонён: сохранение ещё не загружено.");
-            return;
-        }
+        if (!hasLoadedSharpening) return;
 
-        if (playerStats != null && totalAddedDamage > 0)
-            playerStats.AtkDmg_Player = Mathf.Max(1, playerStats.AtkDmg_Player - totalAddedDamage);
         currentUpgrade = 0;
-        totalAddedDamage = 0;
 
         ResetProgressUI();
         HideAllEffects();
         UpdateWeaponGlow();
         UpdateUI();
 
-        YG2.saves.currentSharpening_index = 0;
+        SaveCurrentSwordSharpening();
+        RecalculatePlayerAttack();
+    }
+
+    private void SaveCurrentSwordSharpening()
+    {
+        EnsureListCapacity(currentSwordIndex);
+        YG2.saves.swordSharpeningLevels[currentSwordIndex] = currentUpgrade;
+        YG2.saves.currentSharpening_index = currentUpgrade;
+
         if (playerStats != null)
             playerStats.SaveStats();
         else if (money != null)
             money.SaveMoney();
         else
             YG2.SaveProgress();
+    }
+
+    private void RecalculatePlayerAttack()
+    {
+        if (swordPurchaseHandler == null)
+            swordPurchaseHandler = FindFirstObjectByType<SwordPurchaseHandler>();
+
+        if (swordPurchaseHandler != null)
+        {
+            swordPurchaseHandler.RecalculateCurrentSwordDamage();
+        }
+        else if (playerStats != null)
+        {
+            playerStats.AtkDmg_Player = Mathf.Max(1, playerStats.AtkDmg_Player);
+            playerStats.UpdatePlayerStatsUI();
+        }
     }
 
     public void StartSharpening()
@@ -164,20 +220,8 @@ public class Sharpening : MonoBehaviour
         lastClickFrame = Time.frameCount;
 
         if (isSharpening || Time.unscaledTime < nextAllowedSharpenTime) return;
-
-        if (currentUpgrade >= maxUpgrade)
-        {
-            LogDebug($"Достигнут максимальный уровень заточки (+{maxUpgrade}).");
-            return;
-        }
-
-        if (money == null)
-        {
-            Debug.LogError("[Sharpening] Не назначен компонент Money!");
-            return;
-        }
-
-        if (money.current_money < upgradeCost) return;
+        if (currentUpgrade >= maxUpgrade) return;
+        if (money == null || money.current_money < upgradeCost) return;
 
         if (uISoundPlayer != null)
             uISoundPlayer.PlaySoundByIndex(4);
@@ -195,7 +239,6 @@ public class Sharpening : MonoBehaviour
     {
         if (!isSharpening) return;
         ResetProgressUI();
-        LogDebug("Заточка отменена игроком.");
     }
 
     private void FinishSharpening()
@@ -208,10 +251,6 @@ public class Sharpening : MonoBehaviour
             progressFillImage.fillAmount = 0f;
 
         ExecuteSharpening();
-
-        if (playerStats != null)
-            playerStats.UpdatePlayerStatsUI();
-
         UpdateButtonsState();
     }
 
@@ -220,7 +259,6 @@ public class Sharpening : MonoBehaviour
         if (currentUpgrade >= maxUpgrade || money == null) return;
         if (money.current_money < upgradeCost) return;
 
-        // Списание денег происходит после завершения анимации.
         money.current_money -= upgradeCost;
         money.WriteMoneyToSaves();
 
@@ -231,18 +269,9 @@ public class Sharpening : MonoBehaviour
         if (roll <= chance)
         {
             currentUpgrade++;
-
-            if (playerStats != null)
-            {
-                playerStats.AtkDmg_Player += bonusPerLevel;
-                totalAddedDamage += bonusPerLevel;
-            }
-
             TriggerSuccessEffect();
             if (uISoundPlayer != null) uISoundPlayer.PlaySeccsedSharpeningSounds();
-
             UpdateWeaponGlow();
-            LogDebug($"Успех! Уровень заточки: +{currentUpgrade}.");
         }
         else
         {
@@ -251,27 +280,13 @@ public class Sharpening : MonoBehaviour
 
             if (currentUpgrade >= safeUpgrade)
             {
-                if (playerStats != null)
-                    playerStats.AtkDmg_Player = Mathf.Max(1, playerStats.AtkDmg_Player - totalAddedDamage);
-
-                totalAddedDamage = 0;
                 currentUpgrade = 0;
                 UpdateWeaponGlow();
-                LogDebug("Неудача: заточка сброшена до +0.");
-            }
-            else
-            {
-                LogDebug($"Неудача, безопасный уровень сохранён: +{currentUpgrade}.");
             }
         }
 
-        YG2.saves.currentSharpening_index = currentUpgrade;
-
-        if (playerStats != null)
-            playerStats.SaveStats();
-        else
-            money.SaveMoney();
-
+        SaveCurrentSwordSharpening();
+        RecalculatePlayerAttack();
         UpdateUI();
     }
 
@@ -367,12 +382,5 @@ public class Sharpening : MonoBehaviour
             else
                 bladeAuraMaterial.color = auraColor;
         }
-    }
-
-    private void LogDebug(string message)
-    {
-#if UNITY_EDITOR
-        Debug.Log(message);
-#endif
     }
 }
