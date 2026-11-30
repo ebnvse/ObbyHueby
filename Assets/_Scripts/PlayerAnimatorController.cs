@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PlayerAnimatorController : MonoBehaviour
 {
@@ -13,13 +13,17 @@ public class PlayerAnimatorController : MonoBehaviour
     [Tooltip("Точные названия состояний атак на 1-м слое Animator")]
     public string[] attackStateNames = { "Attack1", "Attack2" };
     public float blendSpeed = 10f;
-    [Tooltip("Максимальный множитель скорости анимации удара (чтобы на 10 уровне перс не махал слишком дёргано)")]
+    [Tooltip("Максимальный множитель скорости анимации удара")]
     public float maxAnimSpeedMultiplier = 4f;
 
-    [Header("Настройки спец. атаки (Ульты)")]
-    [Tooltip("Название состояния специальной атаки в Animator")]
+    [Header("Настройки спец. атаки (Ульты) и Абилок")]
+    [Tooltip("Название состояния первой спец. атаки в Animator")]
     public string abilityAttackStateName = "MassSwordAtack";
-    [Tooltip("Индекс слоя аниматора для ульты (например, 2)")]
+    [Tooltip("Название состояния чтения заклинания лечения")]
+    public string castingHealStateName = "CastingHealAbility";
+    [Tooltip("Название состояния подтверждения/завершения заклинания лечения")]
+    public string endCastStateName = "EndCastAbility";
+    [Tooltip("Индекс слоя аниматора для абилок (например, 2)")]
     public int abilityLayerIndex = 2;
 
     [Header("Настройки парирования")]
@@ -55,8 +59,16 @@ public class PlayerAnimatorController : MonoBehaviour
     private int lastAttackIndex = -1;
     private float upperLayerWeight;
 
-    // Отдельный слой: Спец. атака (Ульта)
-    private bool isPlayingAbility;
+    // Отдельный слой: Спец. атака и Лечение
+    private enum AbilityAnimPhase
+    {
+        None,
+        FirstAttackAbility,
+        CastingHeal,
+        EndCastHeal
+    }
+
+    private AbilityAnimPhase currentAbilityPhase = AbilityAnimPhase.None;
     private bool abilityJustStarted;
     private float abilityLayerWeight;
 
@@ -86,6 +98,8 @@ public class PlayerAnimatorController : MonoBehaviour
         {
             attackController.OnAttackStarted += HandleAttackTriggered;
             attackController.OnAbilityAttackStarted += HandleAbilityAttackTriggered;
+            attackController.OnHealAbilityStarted += HandleHealCastStarted;
+            attackController.OnHealConfirmStarted += HandleHealConfirmStarted;
         }
     }
 
@@ -95,6 +109,8 @@ public class PlayerAnimatorController : MonoBehaviour
         {
             attackController.OnAttackStarted -= HandleAttackTriggered;
             attackController.OnAbilityAttackStarted -= HandleAbilityAttackTriggered;
+            attackController.OnHealAbilityStarted -= HandleHealCastStarted;
+            attackController.OnHealConfirmStarted -= HandleHealConfirmStarted;
         }
     }
 
@@ -108,7 +124,7 @@ public class PlayerAnimatorController : MonoBehaviour
             PlayBaseAnimation(DeathHash, 0.15f);
             isPlayingAttack = false;
             attackJustStarted = false;
-            isPlayingAbility = false;
+            currentAbilityPhase = AbilityAnimPhase.None;
             abilityJustStarted = false;
             wasParrying = false;
 
@@ -206,7 +222,7 @@ public class PlayerAnimatorController : MonoBehaviour
 
         isPlayingAttack = true;
         attackJustStarted = true;
-        isPlayingAbility = false;
+        currentAbilityPhase = AbilityAnimPhase.None;
         abilityJustStarted = false;
 
         upperLayerWeight = 1f;
@@ -228,7 +244,7 @@ public class PlayerAnimatorController : MonoBehaviour
 
         SetAttackSpeed();
 
-        isPlayingAbility = true;
+        currentAbilityPhase = AbilityAnimPhase.FirstAttackAbility;
         abilityJustStarted = true;
         isPlayingAttack = false;
         attackJustStarted = false;
@@ -237,6 +253,50 @@ public class PlayerAnimatorController : MonoBehaviour
         animator.SetLayerWeight(abilityLayerIndex, 1f);
 
         animator.Play(abilityAttackStateName, abilityLayerIndex, 0f);
+    }
+
+    private void HandleHealCastStarted()
+    {
+        if (animator == null || string.IsNullOrEmpty(castingHealStateName))
+            return;
+
+        if (playerStats != null && playerStats.isDead)
+            return;
+
+        if (parryController != null && parryController.IsParrying)
+            return;
+
+        currentAbilityPhase = AbilityAnimPhase.CastingHeal;
+        abilityJustStarted = true;
+        isPlayingAttack = false;
+        attackJustStarted = false;
+
+        abilityLayerWeight = 1f;
+        animator.SetLayerWeight(abilityLayerIndex, 1f);
+
+        animator.Play(castingHealStateName, abilityLayerIndex, 0f);
+    }
+
+    private void HandleHealConfirmStarted()
+    {
+        if (animator == null || string.IsNullOrEmpty(endCastStateName))
+            return;
+
+        if (playerStats != null && playerStats.isDead)
+            return;
+
+        if (parryController != null && parryController.IsParrying)
+            return;
+
+        currentAbilityPhase = AbilityAnimPhase.EndCastHeal;
+        abilityJustStarted = true;
+        isPlayingAttack = false;
+        attackJustStarted = false;
+
+        abilityLayerWeight = 1f;
+        animator.SetLayerWeight(abilityLayerIndex, 1f);
+
+        animator.CrossFadeInFixedTime(endCastStateName, 0.1f, abilityLayerIndex, 0f);
     }
 
     private void SetAttackSpeed()
@@ -296,10 +356,14 @@ public class PlayerAnimatorController : MonoBehaviour
 
         if (isParrying)
         {
-            isPlayingAbility = false;
+            currentAbilityPhase = AbilityAnimPhase.None;
             abilityJustStarted = false;
+            if (attackController != null)
+            {
+                attackController.CancelHealCast();
+            }
         }
-        else if (isPlayingAbility)
+        else if (currentAbilityPhase != AbilityAnimPhase.None)
         {
             if (abilityJustStarted)
             {
@@ -308,18 +372,37 @@ public class PlayerAnimatorController : MonoBehaviour
             else
             {
                 AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(abilityLayerIndex);
-                if (state.IsName(abilityAttackStateName) && state.normalizedTime >= 0.85f)
+
+                if (currentAbilityPhase == AbilityAnimPhase.FirstAttackAbility)
                 {
-                    isPlayingAbility = false;
+                    if (state.IsName(abilityAttackStateName) && state.normalizedTime >= 0.85f)
+                    {
+                        currentAbilityPhase = AbilityAnimPhase.None;
+                    }
+                }
+                else if (currentAbilityPhase == AbilityAnimPhase.CastingHeal)
+                {
+                    // Если каст был отменён внешне — завершаем фазу
+                    if (attackController != null && !attackController.IsCastingHeal)
+                    {
+                        currentAbilityPhase = AbilityAnimPhase.None;
+                    }
+                }
+                else if (currentAbilityPhase == AbilityAnimPhase.EndCastHeal)
+                {
+                    if (state.IsName(endCastStateName) && state.normalizedTime >= 0.85f)
+                    {
+                        currentAbilityPhase = AbilityAnimPhase.None;
+                    }
                 }
             }
         }
 
-        float currentSpeedMult = (!isParrying && playerStats != null)
+        float currentSpeedMult = (currentAbilityPhase == AbilityAnimPhase.FirstAttackAbility && !isParrying && playerStats != null)
             ? Mathf.Clamp(playerStats.AtkSpped_Player, 1f, maxAnimSpeedMultiplier)
             : 1f;
 
-        float targetWeight = (isPlayingAbility && !isParrying) ? 1f : 0f;
+        float targetWeight = (currentAbilityPhase != AbilityAnimPhase.None && !isParrying) ? 1f : 0f;
         abilityLayerWeight = Mathf.MoveTowards(abilityLayerWeight, targetWeight, (blendSpeed * currentSpeedMult) * Time.deltaTime);
         animator.SetLayerWeight(abilityLayerIndex, abilityLayerWeight);
     }

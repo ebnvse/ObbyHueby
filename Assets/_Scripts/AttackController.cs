@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.EventSystems;
@@ -18,7 +18,7 @@ public class AttackController : MonoBehaviour
     [SerializeField] private SoundEvent playerTakeSelfSoundAtack;
     [SerializeField] private SoundEvent playerTakeSelfSoundUlt;
     [SerializeField] private SoundEvent FlameSound;
-    [Tooltip("ScriptableObject HealAbility (0 - чтение, 1 - подтверждение, 3 - звук хила)")]
+    [Tooltip("ScriptableObject HealAbility: 0 - чтение, 1 - подтверждение, 2 - прибавление ХП")]
     [SerializeField] private SoundEvent healAbilitySound;
 
     [Header("Управление (Мышь и Клавиатура)")]
@@ -42,6 +42,7 @@ public class AttackController : MonoBehaviour
     public event System.Action OnAttackStarted;
     public event System.Action OnAbilityAttackStarted;
     public event System.Action OnHealAbilityStarted;
+    public event System.Action OnHealConfirmStarted;
     public event System.Action<float> OnAbilityCooldownStarted;
     public event System.Action<float> OnHealAbilityCooldownStarted;
 
@@ -49,13 +50,13 @@ public class AttackController : MonoBehaviour
     private bool isAbilityOnCooldown;
     private float abilityCooldownTimer;
 
-    private bool isCastingHeal;
     private bool isHealAbilityOnCooldown;
     private float healAbilityCooldownTimer;
+    private bool isCastingHeal;
+    private Coroutine currentHealCoroutine;
 
     private Coroutine currentAttackCoroutine;
     private Coroutine currentResetCoroutine;
-    private Coroutine currentHealCoroutine;
 
     public bool IsAbilityOnCooldown => isAbilityOnCooldown;
     public float AbilityCooldownRemaining => Mathf.Max(0f, abilityCooldownTimer);
@@ -64,6 +65,7 @@ public class AttackController : MonoBehaviour
     public bool IsHealAbilityOnCooldown => isHealAbilityOnCooldown;
     public float HealAbilityCooldownRemaining => Mathf.Max(0f, healAbilityCooldownTimer);
     public float HealAbilityCooldownProgress => healAbilityCooldown > 0f ? Mathf.Clamp01(1f - (healAbilityCooldownTimer / healAbilityCooldown)) : 1f;
+    public bool IsCastingHeal => isCastingHeal;
 
     [Header("Настройки обычной атаки")]
     [SerializeField] private Transform rayOrigin;
@@ -94,10 +96,10 @@ public class AttackController : MonoBehaviour
     [Range(0.01f, 1f)]
     [SerializeField] public float healPercent = 0.1f;
     [SerializeField] public float healAbilityCooldown = 2f;
-    [Tooltip("Пауза после начала чтения заклинания (индекс 0) перед звуком подтверждения (индекс 1)")]
-    [SerializeField] public float delayBeforeConfirmSound = 0.6f;
-    [Tooltip("Пауза после звука подтверждения (индекс 1) перед самим хилом и звуком (индекс 3)")]
-    [SerializeField] public float delayBeforeHealApply = 0.4f;
+    [Tooltip("Задержка между звуком чтения (0) и подтверждением заклинания (1)")]
+    [SerializeField] public float delayBeforeConfirm = 1.0f;
+    [Tooltip("Задержка после подтверждения (1) до звука исцеления (2) и восполнения ХП")]
+    [SerializeField] public float delayAfterConfirmToHeal = 0.25f;
     [SerializeField] private GameObject healEffectPrefab;
     [SerializeField] private Transform healEffectSpawnPoint;
     [SerializeField] private bool attachHealEffectToPlayer = true;
@@ -128,7 +130,10 @@ public class AttackController : MonoBehaviour
         }
 
         if (playerStats != null && playerStats.isDead)
+        {
+            CancelHealCast();
             return;
+        }
 
         if (allowMouseClickAttack && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
@@ -230,6 +235,8 @@ public class AttackController : MonoBehaviour
         if (isAttacking) return;
         if (rayOrigin == null) return;
 
+        CancelHealCast();
+
         isAttacking = true;
         OnAttackStarted?.Invoke();
 
@@ -249,6 +256,8 @@ public class AttackController : MonoBehaviour
         if (playerStats != null && playerStats.isDead) return;
         if (isAbilityOnCooldown) return;
         if (rayOrigin == null) return;
+
+        CancelHealCast();
 
         if (currentAttackCoroutine != null) StopCoroutine(currentAttackCoroutine);
         if (currentResetCoroutine != null) StopCoroutine(currentResetCoroutine);
@@ -271,33 +280,48 @@ public class AttackController : MonoBehaviour
 
     public void UseHealAbility()
     {
+        if (parryController != null && parryController.IsParrying) return;
         if (playerStats == null || playerStats.isDead) return;
-        if (isCastingHeal || isHealAbilityOnCooldown) return;
-        if (playerStats.currentHealth >= playerStats.maxHealth) return;
+        if (isHealAbilityOnCooldown || isCastingHeal) return;
 
-        isCastingHeal = true;
         isHealAbilityOnCooldown = true;
         healAbilityCooldownTimer = healAbilityCooldown;
+        isCastingHeal = true;
 
         OnHealAbilityStarted?.Invoke();
         OnHealAbilityCooldownStarted?.Invoke(healAbilityCooldown);
 
         if (currentHealCoroutine != null)
+        {
             StopCoroutine(currentHealCoroutine);
-
-        currentHealCoroutine = StartCoroutine(HealAbilityCastRoutine());
+        }
+        currentHealCoroutine = StartCoroutine(HealAbilityRoutine());
     }
 
-    private IEnumerator HealAbilityCastRoutine()
+    public void CancelHealCast()
     {
-        // Шаг 1: Чтение заклинания (индекс 0)
+        if (!isCastingHeal) return;
+
+        isCastingHeal = false;
+        if (currentHealCoroutine != null)
+        {
+            StopCoroutine(currentHealCoroutine);
+            currentHealCoroutine = null;
+        }
+    }
+
+    private IEnumerator HealAbilityRoutine()
+    {
+        // Фаза 1: Сразу проигрывается звук чтения заклинания (индекс 0)
         if (healAbilitySound != null)
         {
             healAbilitySound.PlayClipByIndex(0, transform.position);
         }
 
-        if (delayBeforeConfirmSound > 0f)
-            yield return new WaitForSeconds(delayBeforeConfirmSound);
+        if (delayBeforeConfirm > 0f)
+        {
+            yield return new WaitForSeconds(delayBeforeConfirm);
+        }
 
         if (playerStats == null || playerStats.isDead)
         {
@@ -305,14 +329,18 @@ public class AttackController : MonoBehaviour
             yield break;
         }
 
-        // Шаг 2: Подтверждающий звук заклинания (индекс 1)
+        // Фаза 2: Подтверждение заклинания (звук 1 + анимация EndCastAbility)
+        OnHealConfirmStarted?.Invoke();
+
         if (healAbilitySound != null)
         {
             healAbilitySound.PlayClipByIndex(1, transform.position);
         }
 
-        if (delayBeforeHealApply > 0f)
-            yield return new WaitForSeconds(delayBeforeHealApply);
+        if (delayAfterConfirmToHeal > 0f)
+        {
+            yield return new WaitForSeconds(delayAfterConfirmToHeal);
+        }
 
         if (playerStats == null || playerStats.isDead)
         {
@@ -320,16 +348,17 @@ public class AttackController : MonoBehaviour
             yield break;
         }
 
-        // Шаг 3: Восстановление 10% HP, VFX и звук прибавления ХП (индекс 3)
+        // Фаза 3: Звук прибавления ХП (индекс 2), VFX и само лечение на 10%
+        if (healAbilitySound != null)
+        {
+            healAbilitySound.PlayClipByIndex(2, transform.position);
+        }
+
         playerStats.HealPercent(healPercent);
         SpawnVFX(healEffectPrefab, healEffectSpawnPoint, attachHealEffectToPlayer, healEffectDuration);
 
-        if (healAbilitySound != null)
-        {
-            healAbilitySound.PlayClipByIndex(3, transform.position);
-        }
-
         isCastingHeal = false;
+        currentHealCoroutine = null;
     }
 
     private void SpawnVFX(GameObject prefab, Transform customSpawnPoint, bool attachToPlayer, float duration)

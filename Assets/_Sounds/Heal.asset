@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Heal
   m_EditorClassIdentifier: 
   clips:
-  - {fileID: 8300000, guid: 6282793846ed0d24b99ce1d2edfd07b9, type: 3}
-  - {fileID: 8300000, guid: 1e7a000dd9d069d4ba04351f609cd8e6, type: 3}
-  - {fileID: 8300000, guid: eb2265727a27b074784149bf074587c6, type: 3}
+  - {fileID: 8300000, guid: f2b2da8ed292c3e459af94c02b705185, type: 3}
+  - {fileID: 8300000, guid: d7d38eabe588a994b90203b01828edc8, type: 3}
+  - {fileID: 8300000, guid: 7463b7ad608a8b94386263a714d18924, type: 3}
   mixerGroup: {fileID: 0}
-  minVolume: 0.693
-  maxVolume: 0.693
+  minVolume: 0.259
+  maxVolume: 0.259
   minPitch: 1
   maxPitch: 1
   spatialBlend: 0
