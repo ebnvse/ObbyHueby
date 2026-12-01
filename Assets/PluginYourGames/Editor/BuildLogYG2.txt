@@ -1,3 +1,3 @@
 ﻿Build path: /run/media/ebnvse/Новый том1/Builds
-Build number: 31
+Build number: 32
 PluginYG version: 2.0092
