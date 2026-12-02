@@ -9,11 +9,13 @@ public class Sharpening : MonoBehaviour
     [Header("Ссылки на системы")]
     public PlayerStats playerStats;
     public Money money;
+    public ScrollManager scrollManager; // Ссылка на менеджер свитков
     public UISoundPlayer uISoundPlayer;
     public SwordPurchaseHandler swordPurchaseHandler;
 
     [Header("UI элементы")]
     public TextMeshProUGUI currentUpgrade_Text;
+    public TextMeshProUGUI scrollsCount_Text; // Опционально: текст свитков в окне заточки
     public Image progressFillImage;
     public Button sharpenButton;
     public Button cancelButton;
@@ -28,6 +30,7 @@ public class Sharpening : MonoBehaviour
     public int safeUpgrade = 3;
     public int bonusPerLevel = 2;
     public int upgradeCost = 5;
+    public int scrollCostPerTry = 1; // Сколько свитков тратится за 1 попытку
 
     private readonly int[] upgradeChances =
         { 100, 100, 100, 95, 92, 90, 88, 85, 82, 80, 77, 75, 72, 70, 68, 65 };
@@ -60,12 +63,16 @@ public class Sharpening : MonoBehaviour
     {
         if (swordPurchaseHandler == null)
             swordPurchaseHandler = FindFirstObjectByType<SwordPurchaseHandler>();
+
+        if (scrollManager == null)
+            scrollManager = FindFirstObjectByType<ScrollManager>();
     }
 
     private void OnEnable()
     {
         YG2.onGetSDKData += LoadSharpening;
         ResetProgressUI();
+        UpdateUI();
     }
 
     private void OnDisable()
@@ -149,7 +156,17 @@ public class Sharpening : MonoBehaviour
                 FailedSharpening_UiEffect.SetActive(false);
         }
 
+        // Постоянно следим, чтобы кнопка обновилась, если свитки или деньги изменились извне
+        UpdateButtonsState();
+
         if (!isSharpening) return;
+
+        // Если во время шкалы заточки свитки вдруг пропали — сразу останавливаем точку
+        if (!HasEnoughScrolls())
+        {
+            ResetProgressUI();
+            return;
+        }
 
         float duration = Mathf.Max(0.05f, sharpenDuration);
         sharpenTimer += Time.unscaledDeltaTime;
@@ -159,6 +176,12 @@ public class Sharpening : MonoBehaviour
 
         if (sharpenTimer >= duration)
             FinishSharpening();
+    }
+
+    private bool HasEnoughScrolls()
+    {
+        if (scrollCostPerTry <= 0) return true;
+        return scrollManager != null && scrollManager.currentScrolls >= scrollCostPerTry;
     }
 
     public void SetSharpenDuration(float newDuration)
@@ -186,6 +209,9 @@ public class Sharpening : MonoBehaviour
         EnsureListCapacity(currentSwordIndex);
         YG2.saves.swordSharpeningLevels[currentSwordIndex] = currentUpgrade;
         YG2.saves.currentSharpening_index = currentUpgrade;
+
+        if (scrollManager != null)
+            scrollManager.WriteScrollsToSaves();
 
         if (playerStats != null)
             playerStats.SaveStats();
@@ -221,7 +247,16 @@ public class Sharpening : MonoBehaviour
 
         if (isSharpening || Time.unscaledTime < nextAllowedSharpenTime) return;
         if (currentUpgrade >= maxUpgrade) return;
-        if (money == null || money.current_money < upgradeCost) return;
+
+        // Проверка денег и свитков перед запуском заточки
+        if (money == null || money.current_money < upgradeCost || !HasEnoughScrolls())
+        {
+            if (uISoundPlayer != null)
+                uISoundPlayer.PlayError();
+
+            UpdateUI();
+            return;
+        }
 
         if (uISoundPlayer != null)
             uISoundPlayer.PlaySoundByIndex(4);
@@ -257,10 +292,22 @@ public class Sharpening : MonoBehaviour
     private void ExecuteSharpening()
     {
         if (currentUpgrade >= maxUpgrade || money == null) return;
-        if (money.current_money < upgradeCost) return;
+        if (money.current_money < upgradeCost || !HasEnoughScrolls())
+        {
+            UpdateUI();
+            return;
+        }
 
+        // Списываем деньги и свиток улучшения
         money.current_money -= upgradeCost;
         money.WriteMoneyToSaves();
+
+        if (scrollManager != null && scrollCostPerTry > 0)
+        {
+            scrollManager.currentScrolls = Mathf.Max(0, scrollManager.currentScrolls - scrollCostPerTry);
+            scrollManager.WriteScrollsToSaves();
+            scrollManager.RefreshUI();
+        }
 
         int chanceIndex = Mathf.Clamp(currentUpgrade, 0, upgradeChances.Length - 1);
         int chance = upgradeChances[chanceIndex];
@@ -293,94 +340,82 @@ public class Sharpening : MonoBehaviour
     private void TriggerSuccessEffect()
     {
         if (SeccsesSharpening_UiEffect == null) return;
-        failedEffectTimer = 0f;
-        if (FailedSharpening_UiEffect != null)
-            FailedSharpening_UiEffect.SetActive(false);
-
-        SeccsesSharpening_UiEffect.SetActive(true);
-        successEffectTimer = 0.4f;
-    }
-
-    private void TriggerFailedEffect()
-    {
-        if (FailedSharpening_UiEffect == null) return;
-        successEffectTimer = 0f;
-        if (SeccsesSharpening_UiEffect != null)
-            SeccsesSharpening_UiEffect.SetActive(false);
-
-        FailedSharpening_UiEffect.SetActive(true);
-        failedEffectTimer = 0.5f;
-    }
-
-    private void HideAllEffects()
-    {
-        successEffectTimer = 0f;
-        failedEffectTimer = 0f;
-
-        if (SeccsesSharpening_UiEffect != null)
-            SeccsesSharpening_UiEffect.SetActive(false);
-        if (FailedSharpening_UiEffect != null)
-            FailedSharpening_UiEffect.SetActive(false);
-    }
-
-    private void ResetProgressUI()
-    {
-        isSharpening = false;
-        sharpenTimer = 0f;
-        if (progressFillImage != null)
-            progressFillImage.fillAmount = 0f;
-
-        UpdateButtonsState();
-    }
-
-    private void UpdateButtonsState()
-    {
-        if (sharpenButton != null)
-            sharpenButton.interactable = hasLoadedSharpening && !isSharpening &&
-                                         currentUpgrade < maxUpgrade;
-
-        if (cancelButton != null)
-            cancelButton.interactable = isSharpening;
-    }
-
-    private void UpdateUI()
-    {
-        if (currentUpgrade_Text != null)
-            currentUpgrade_Text.text = $"+{currentUpgrade}";
-        UpdateButtonsState();
-    }
-
-    public void RefreshWeaponGlow()
-    {
-        UpdateWeaponGlow();
-    }
-
-    private void UpdateWeaponGlow()
-    {
-        Color targetColor = Color.black;
-        if (upgradeGlowColors != null && upgradeGlowColors.Length > 0)
-        {
-            int colorIndex = Mathf.Clamp(currentUpgrade, 0, upgradeGlowColors.Length - 1);
-            targetColor = upgradeGlowColors[colorIndex];
-        }
-
-        bool shouldGlow = currentUpgrade >= 4 && targetColor.maxColorComponent > 0.001f;
-        if (bladeAuraObject != null)
-            bladeAuraObject.SetActive(shouldGlow);
-
-        if (bladeAuraMaterial != null)
-        {
-            Color auraColor = shouldGlow
-                ? new Color(Mathf.Clamp01(targetColor.r), Mathf.Clamp01(targetColor.g),
-                    Mathf.Clamp01(targetColor.b), auraAlpha)
-                : new Color(0f, 0f, 0f, 0f);
-
-            if (bladeAuraMaterial.HasProperty("_TintColor"))
-                bladeAuraMaterial.SetColor("_TintColor", auraColor);
-            else if (bladeAuraMaterial.HasProperty("_Color"))
-                bladeAuraMaterial.SetColor("_Color", auraColor);
-            else
-                bladeAuraMaterial.color = auraColor;
-        }
-    }
+    failedEffectTimer = 0f;
+if (FailedSharpening_UiEffect != null)
+FailedSharpening_UiEffect.SetActive(false);
+SeccsesSharpening_UiEffect.SetActive(true);
+successEffectTimer = 0.4f;
+}
+private void TriggerFailedEffect()
+{
+if (FailedSharpening_UiEffect == null) return;
+successEffectTimer = 0f;
+if (SeccsesSharpening_UiEffect != null)
+SeccsesSharpening_UiEffect.SetActive(false);
+FailedSharpening_UiEffect.SetActive(true);
+failedEffectTimer = 0.5f;
+}
+private void HideAllEffects()
+{
+successEffectTimer = 0f;
+failedEffectTimer = 0f;
+if (SeccsesSharpening_UiEffect != null)
+SeccsesSharpening_UiEffect.SetActive(false);
+if (FailedSharpening_UiEffect != null)
+FailedSharpening_UiEffect.SetActive(false);
+}
+private void ResetProgressUI()
+{
+isSharpening = false;
+sharpenTimer = 0f;
+if (progressFillImage != null)
+progressFillImage.fillAmount = 0f;
+UpdateButtonsState();
+}
+private void UpdateButtonsState()
+{
+bool canAfford = (money != null && money.current_money >= upgradeCost) && HasEnoughScrolls();
+if (sharpenButton != null)
+sharpenButton.interactable = hasLoadedSharpening && !isSharpening &&
+currentUpgrade < maxUpgrade && canAfford;
+if (cancelButton != null)
+cancelButton.interactable = isSharpening;
+}
+public void UpdateUI()
+{
+if (currentUpgrade_Text != null)
+currentUpgrade_Text.text = $"+{currentUpgrade}";
+if (scrollsCount_Text != null && scrollManager != null)
+scrollsCount_Text.text = scrollManager.currentScrolls.ToString();
+UpdateButtonsState();
+}
+public void RefreshWeaponGlow()
+{
+UpdateWeaponGlow();
+}
+private void UpdateWeaponGlow()
+{
+Color targetColor = Color.black;
+if (upgradeGlowColors != null && upgradeGlowColors.Length > 0)
+{
+int colorIndex = Mathf.Clamp(currentUpgrade, 0, upgradeGlowColors.Length - 1);
+targetColor = upgradeGlowColors[colorIndex];
+}
+bool shouldGlow = currentUpgrade >= 4 && targetColor.maxColorComponent > 0.001f;
+if (bladeAuraObject != null)
+bladeAuraObject.SetActive(shouldGlow);
+if (bladeAuraMaterial != null)
+{
+Color auraColor = shouldGlow
+? new Color(Mathf.Clamp01(targetColor.r), Mathf.Clamp01(targetColor.g),
+Mathf.Clamp01(targetColor.b), auraAlpha)
+: new Color(0f, 0f, 0f, 0f);
+if (bladeAuraMaterial.HasProperty("_TintColor"))
+bladeAuraMaterial.SetColor("_TintColor", auraColor);
+else if (bladeAuraMaterial.HasProperty("_Color"))
+bladeAuraMaterial.SetColor("_Color", auraColor);
+else
+bladeAuraMaterial.color = auraColor;
+}
+}
 }

@@ -7,27 +7,41 @@
         false,
         false
     ],
-    "idSave": 457,
-    "boughtSwordsIDs": [],
-    "equippedSwordIndex_Model": 0,
-    "currentSharpening_index": 0,
-    "swordSharpeningLevels": [
-        0
+    "idSave": 450,
+    "boughtSwordsIDs": [
+        "DonateSword1"
     ],
-    "level": 25,
+    "equippedSwordIndex_Model": 11,
+    "currentSharpening_index": 11,
+    "swordSharpeningLevels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11
+    ],
+    "level": 40,
     "skillPoints": 0,
-    "currentExp": 67,
-    "expToNextLevel": 290,
-    "AtkDmg_Player": 20,
+    "currentExp": 153,
+    "expToNextLevel": 440,
+    "AtkDmg_Player": 555,
     "Def_Player": 10,
     "AtkSpped_Player": 1.0,
     "Speed_Player": 25.0,
-    "current_money": 0,
-    "current_trophy": 21,
-    "hasMoneySave": false,
+    "current_money": 1110756,
+    "current_trophy": 966,
+    "hasMoneySave": true,
     "ticketOfTrophyPurchased": true,
-    "bestGearScore": 708,
-    "totalOnlineSeconds": 1791.1995849609375,
-    "bestLevel": 25,
-    "bestTrophy": 0
+    "bestGearScore": 1759,
+    "totalOnlineSeconds": 736.5406494140625,
+    "bestLevel": 40,
+    "bestTrophy": 0,
+    "upgradeScrolls": 4
 }

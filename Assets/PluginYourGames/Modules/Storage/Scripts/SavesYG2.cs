@@ -31,6 +31,7 @@ namespace YG
         public int bestLevel = 0;
 
         public int bestTrophy = 0;
-        
+        public int upgradeScrolls = 0; // Количество свитков улучшения
+
     }
 }
