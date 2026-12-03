@@ -84,7 +84,7 @@ public class BuffManager : MonoBehaviour
                 playerStats.Speed_Player += value;
                 if (playerStats.playerController != null)
                 {
-                    playerStats.playerController.runSpeed += value; // Прибавляем напрямую, чтобы не сбивалась базовая скорость
+                    playerStats.playerController.runSpeed += value;
                 }
                 SetButtonState(0, !isBuffActive);
                 break;
@@ -142,7 +142,12 @@ public class BuffManager : MonoBehaviour
 
     public void BuffOfDef()
     {
-        if (activeBuffs.Contains("DefBoost")) return;
-        YG2.RewardedAdvShow(rewardID4, () => TakePlayerBuff("DefBoost", 25f, 80f));
+        if (activeBuffs.Contains("DefBoost") || playerStats == null) return;
+        YG2.RewardedAdvShow(rewardID4, () =>
+        {
+            // Считаем 30% от текущей защиты игрока (минимум +1)
+            int bonusDef = Mathf.Max(1, Mathf.RoundToInt(playerStats.Def_Player * 0.3f));
+            TakePlayerBuff("DefBoost", bonusDef, 80f);
+        });
     }
 }

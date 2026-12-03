@@ -4,12 +4,19 @@ using TMPro;
 public class CupTrigger : MonoBehaviour
 {
     public TrophyManager trophyManager;
+    public UISoundPlayer uiSoundPlayer;
+
+    [Header("Звук при получении кубков")]
+    public int pickupSoundIndex = 9;
 
     public int HowManyTrophyGive;
     public TextMeshProUGUI amountTextTrophy;
 
     void Start()
     {
+        if (uiSoundPlayer == null)
+            uiSoundPlayer = FindFirstObjectByType<UISoundPlayer>();
+
         UpdateRewardText();
     }
 
@@ -40,6 +47,11 @@ public class CupTrigger : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
+            if (uiSoundPlayer != null)
+            {
+                uiSoundPlayer.PlaySoundByIndex(pickupSoundIndex);
+            }
+
             PlayerStats playerStats = other.gameObject.GetComponent<PlayerStats>();
             if (playerStats != null)
             {

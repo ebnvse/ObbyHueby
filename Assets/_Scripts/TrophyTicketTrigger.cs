@@ -12,6 +12,14 @@ public class TrophyTicketTrigger : MonoBehaviour
     [Header("Ссылки")]
     public TrophyManager trophyManager;
     public TrophyTicketConfirmUI confirmUI;
+    public UISoundPlayer uiSoundPlayer;
+
+    [Header("Звуки открытия и закрытия окна (индексы из SoundLibrary)")]
+    public bool playWindowSounds = true;
+    [Tooltip("Индекс звука открытия окна в SoundLibrary")]
+    public int openWindowSoundIndex = 0;
+    [Tooltip("Индекс звука закрытия окна в SoundLibrary")]
+    public int closeWindowSoundIndex = 1;
 
     [Header("Объекты проходки (необязательно)")]
     [Tooltip("Дверь/стена/коллайдер, который выключится после покупки билета")]
@@ -25,6 +33,7 @@ public class TrophyTicketTrigger : MonoBehaviour
     public Material boughtMaterial;
 
     private Renderer buttonRenderer;
+    private bool isPanelOpenedByTrigger = false;
 
     private void Awake()
     {
@@ -55,6 +64,9 @@ public class TrophyTicketTrigger : MonoBehaviour
         if (confirmUI == null)
             confirmUI = FindFirstObjectByType<TrophyTicketConfirmUI>(FindObjectsInactive.Include);
 
+        if (uiSoundPlayer == null)
+            uiSoundPlayer = FindFirstObjectByType<UISoundPlayer>(FindObjectsInactive.Include);
+
         CheckAndRefreshState();
     }
 
@@ -69,6 +81,12 @@ public class TrophyTicketTrigger : MonoBehaviour
         if (confirmUI != null)
         {
             confirmUI.OpenForTicket(ticketProductID);
+            isPanelOpenedByTrigger = true;
+
+            if (playWindowSounds && uiSoundPlayer != null)
+            {
+                uiSoundPlayer.PlaySoundByIndex(openWindowSoundIndex);
+            }
         }
     }
 
@@ -78,7 +96,16 @@ public class TrophyTicketTrigger : MonoBehaviour
 
         if (confirmUI != null)
         {
+            // Проигрываем звук закрытия только если окно действительно было открыто этим триггером
+            bool wasOpen = isPanelOpenedByTrigger && (confirmUI.panelRoot == null || confirmUI.panelRoot.activeSelf);
+
             confirmUI.ClosePanel();
+            isPanelOpenedByTrigger = false;
+
+            if (wasOpen && playWindowSounds && uiSoundPlayer != null)
+            {
+                uiSoundPlayer.PlaySoundByIndex(closeWindowSoundIndex);
+            }
         }
     }
 
@@ -86,6 +113,8 @@ public class TrophyTicketTrigger : MonoBehaviour
     {
         if (id == ticketProductID)
         {
+            isPanelOpenedByTrigger = false;
+
             if (trophyManager != null && !trophyManager.playerBuyTicketOfTrophy)
             {
                 trophyManager.BuyTrophyTicket();

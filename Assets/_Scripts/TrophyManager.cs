@@ -7,6 +7,10 @@ public class TrophyManager : MonoBehaviour
     public int currenTrophy = 0;
     public TextMeshProUGUI trophyText;
 
+    [Header("Настройки лидерборда трофеев")]
+    [Tooltip("Техническое название лидерборда из Консоли Яндекс Игр")]
+    public string trophyLeaderboardName = "TrophyLB";
+
     public bool playerBuyTicketOfTrophy = false;
 
     private void OnEnable()
@@ -21,7 +25,10 @@ public class TrophyManager : MonoBehaviour
 
     private void Start()
     {
-        LoadData();
+        if (YG2.isSDKEnabled || Application.isEditor || Application.platform != RuntimePlatform.WebGLPlayer)
+        {
+            LoadData();
+        }
     }
 
     public void LoadData()
@@ -29,6 +36,7 @@ public class TrophyManager : MonoBehaviour
         currenTrophy = YG2.saves.current_trophy;
         playerBuyTicketOfTrophy = YG2.saves.ticketOfTrophyPurchased;
         RefreashUI();
+        CheckAndSendLeaderboard();
     }
 
     public void SaveData()
@@ -36,6 +44,21 @@ public class TrophyManager : MonoBehaviour
         YG2.saves.current_trophy = currenTrophy;
         YG2.saves.ticketOfTrophyPurchased = playerBuyTicketOfTrophy;
         YG2.SaveProgress();
+        CheckAndSendLeaderboard();
+    }
+
+    private void CheckAndSendLeaderboard()
+    {
+        if (currenTrophy > YG2.saves.bestTrophy)
+        {
+            YG2.saves.bestTrophy = currenTrophy;
+            YG2.SaveProgress();
+        }
+
+        if (!string.IsNullOrEmpty(trophyLeaderboardName) && YG2.saves.bestTrophy > 0)
+        {
+            YG2.SetLeaderboard(trophyLeaderboardName, YG2.saves.bestTrophy);
+        }
     }
 
     public void GiveTrophy(int amount)
@@ -56,7 +79,6 @@ public class TrophyManager : MonoBehaviour
         SaveData();
     }
 
-    // Вызывай этот метод, когда игрок покупает билет на донатные трофеи
     public void BuyTrophyTicket()
     {
         playerBuyTicketOfTrophy = true;

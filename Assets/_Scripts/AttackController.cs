@@ -9,6 +9,13 @@ public class AttackController : MonoBehaviour
 {
     public PlayerStats playerStats;
     public ParryController parryController;
+    public Money money;
+
+    [Header("Награда монетами за убийство моба")]
+    [Tooltip("Базовое количество монет на 1-м уровне игрока")]
+    [SerializeField] private int baseCoinsReward = 10;
+    [Tooltip("Сколько дополнительных монет даётся за каждый уровень игрока")]
+    [SerializeField] private int coinsBonusPerPlayerLevel = 5;
 
     [Header("Звуки")]
     [Tooltip("Звук взмаха при начале атаки (AtackPlayer)")]
@@ -106,6 +113,14 @@ public class AttackController : MonoBehaviour
     [SerializeField] private float healEffectDuration = 2f;
 
     private readonly HashSet<EnemyStats> hitEnemies = new HashSet<EnemyStats>();
+
+    private void Start()
+    {
+        if (money == null)
+        {
+            money = FindFirstObjectByType<Money>();
+        }
+    }
 
     private void Update()
     {
@@ -312,7 +327,6 @@ public class AttackController : MonoBehaviour
 
     private IEnumerator HealAbilityRoutine()
     {
-        // Фаза 1: Сразу проигрывается звук чтения заклинания (индекс 0)
         if (healAbilitySound != null)
         {
             healAbilitySound.PlayClipByIndex(0, transform.position);
@@ -329,7 +343,6 @@ public class AttackController : MonoBehaviour
             yield break;
         }
 
-        // Фаза 2: Подтверждение заклинания (звук 1 + анимация EndCastAbility)
         OnHealConfirmStarted?.Invoke();
 
         if (healAbilitySound != null)
@@ -348,7 +361,6 @@ public class AttackController : MonoBehaviour
             yield break;
         }
 
-        // Фаза 3: Звук прибавления ХП (индекс 2), VFX и само лечение на 10%
         if (healAbilitySound != null)
         {
             healAbilitySound.PlayClipByIndex(2, transform.position);
@@ -436,6 +448,13 @@ public class AttackController : MonoBehaviour
                     if (enemyStats.isDead)
                     {
                         playerStats.AddExpToPlayer();
+
+                        if (money != null)
+                        {
+                            int playerLvl = Mathf.Max(1, playerStats.currentLevelPlayer);
+                            int coinsToGive = Mathf.Max(1, baseCoinsReward + (playerLvl - 1) * coinsBonusPerPlayerLevel);
+                            money.AddMoney(coinsToGive);
+                        }
                     }
 
                     if (attackHitSound != null)

@@ -7,9 +7,15 @@ public class DamagePopup2D : MonoBehaviour
     public Color normalDamageColor = Color.white;
     public Color critDamageColor = Color.red;
 
-    [Header("Настройки дуги (подскок вправо, падение влево)")]
-    public float initialVelocityX = 180f;     // Начальный рывок вправо
-    public float horizontalDrag = 50f;       // Сила разворота влево при падении
+    [Header("Разброс точки появления")]
+    [Tooltip("Максимальное случайное смещение от точки спавна по X и Y в пикселях")]
+    public Vector2 spawnOffsetRange = new Vector2(45f, 25f);
+
+    [Header("Настройки дуги (подскок и падение)")]
+    [Tooltip("Если включено — текст случайно летит либо вправо, либо влево")]
+    public bool randomizeSide = true;
+    public float initialVelocityX = 180f;     // Начальный рывок в сторону
+    public float horizontalDrag = 50f;        // Сила торможения по горизонтали при падении
     public float initialVelocityY = 300f;     // Начальный подскок вверх
     public float gravity = 650f;              // Сила падения вниз
     public float critScaleMultiplier = 1.35f; // Увеличение размера при крите
@@ -22,16 +28,25 @@ public class DamagePopup2D : MonoBehaviour
     private RectTransform rectTransform;
     private Vector2 velocity;
     private float timer;
+    private float moveDirection = 1f; // 1 = вправо, -1 = влево
 
     private void Awake()
     {
-        textMesh = GetComponentInChildren <TextMeshProUGUI>();
+        textMesh = GetComponentInChildren<TextMeshProUGUI>();
         rectTransform = GetComponent<RectTransform>();
     }
 
     public void Setup(int damageAmount, bool isCrit)
     {
         if (textMesh == null) return;
+
+        // 1. Добавляем случайное смещение от заданной точки спавна
+        if (rectTransform != null)
+        {
+            float offsetX = Random.Range(-spawnOffsetRange.x, spawnOffsetRange.x);
+            float offsetY = Random.Range(-spawnOffsetRange.y, spawnOffsetRange.y);
+            rectTransform.anchoredPosition += new Vector2(offsetX, offsetY);
+        }
 
         textMesh.text = damageAmount.ToString();
 
@@ -41,22 +56,29 @@ public class DamagePopup2D : MonoBehaviour
         textMesh.color = chosenColor;
         textMesh.alpha = 1f;
 
-        if (isCrit)
+        if (isCrit && rectTransform != null)
         {
             rectTransform.localScale *= critScaleMultiplier;
         }
 
-        // Небольшой разброс, чтобы цифры при серии ударов не накладывались друг на друга
-        float randomX = Random.Range(initialVelocityX * 0.85f, initialVelocityX * 1.15f);
-        velocity = new Vector2(randomX, initialVelocityY);
+        // 2. Выбираем сторону полета: вправо (1) или влево (-1)
+        moveDirection = (randomizeSide && Random.value < 0.5f) ? -1f : 1f;
+
+        // Небольшой разброс скорости, чтобы цифры не накладывались друг на друга
+        float randomSpeedX = Random.Range(initialVelocityX * 0.85f, initialVelocityX * 1.15f);
+        velocity = new Vector2(randomSpeedX * moveDirection, initialVelocityY);
     }
 
     private void Update()
     {
-        // 1. Движение по дуге: сначала вправо-вверх, затем торможение по X и разворот влево на падении
-        velocity.x -= horizontalDrag * Time.deltaTime;
+        // 1. Движение по дуге в выбранную сторону (вправо или влево)
+        velocity.x -= horizontalDrag * moveDirection * Time.deltaTime;
         velocity.y -= gravity * Time.deltaTime;
-        rectTransform.anchoredPosition += velocity * Time.deltaTime;
+
+        if (rectTransform != null)
+        {
+            rectTransform.anchoredPosition += velocity * Time.deltaTime;
+        }
 
         // 2. Плавное выцветание (меняем только Alpha, не трогая сам цвет RGB)
         timer += Time.deltaTime;

@@ -97,9 +97,15 @@ public class EnemyStats : MonoBehaviour
 
     public int CalculationAtackDamageEnemy(int Enemy_Atack, int Player_Def)
     {
-        int damage = Enemy_Atack - Player_Def;
-        return Mathf.Max(1, damage);
+        float safeDef = Mathf.Max(0f, Player_Def);
+        // При 100 защиты урон режется на 50%, при 300 — на 75% и т.д.
+        float damageMultiplier = 100f / (100f + safeDef);
+        int finalDamage = Mathf.RoundToInt(Enemy_Atack * damageMultiplier);
+
+        return Mathf.Max(1, finalDamage);
     }
+
+
 
     public void TakeDamage(int damage)
     {
