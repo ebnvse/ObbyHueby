@@ -14,7 +14,7 @@ public class PlayerStats : MonoBehaviour
     public int Def_Player = 10;
     public float AtkSpped_Player = 1f;
     public float baseAttackCooldown = 0.5f;
-    public float Speed_Player = 5f;
+    public float Speed_Player = 25f;
     public PlayerController playerController;
     public AttackController attackController;
     public ParryController parryController;
@@ -56,11 +56,8 @@ public class PlayerStats : MonoBehaviour
     [Header("Смерть и возрождение")]
     public GameObject deathPanel;
     public float deathPanelDelay = 2f;
-    public float respawnHeightY = 1f;
-
-    [Header("Отсчёт возрождения (Месть / Revenge)")]
-    [Tooltip("Текст на главном Canvas для вывода 3, 2, 1 при нажатии кнопки Месть")]
     public TextMeshProUGUI revengeCountdownText;
+    public float respawnHeightY = 1f;
 
     [Header("UI Здоровья")]
     public Image healthFillImage;
@@ -76,28 +73,31 @@ public class PlayerStats : MonoBehaviour
     [Header("UI Статистики персонажа в панельке")]
     public TextMeshProUGUI Panel_AtkDmg_Player_Text;
 
+    [Header("Сохранение")]
+    [Min(0.1f)] public float saveDelaySeconds = 1f;
+
     [Header("Всплывающий 2D урон")]
     public DamagePopup2D damagePopupPrefab;
     public Canvas mainUICanvas;
     public RectTransform spawnPoint;
 
-    [Header("Сохранение")]
-    [Min(0.1f)] public float saveDelaySeconds = 1f;
-
     private CharacterController characterController;
     private Rigidbody rb;
+
+    [Header("Менеджеры бафов и питомцев")]
     public BuffManager buffManager;
-    public int BaseAtkDmg => Mathf.Max(1, AtkDmg_Player - (buffManager != null ? buffManager.activeBonusAtk : 0));
-    public int BaseDef => Mathf.Max(0, Def_Player - (buffManager != null ? buffManager.activeBonusDef : 0));
-    public float BaseAtkSpeed => Mathf.Max(0.01f, AtkSpped_Player - (buffManager != null ? buffManager.activeBonusAtkSpeed : 0f));
-    public float BaseSpeed => Mathf.Max(0.01f, Speed_Player - (buffManager != null ? buffManager.activeBonusSpeed : 0f));
+    public PetManager petManager;
+
+    public int BaseAtkDmg => Mathf.Max(1, AtkDmg_Player - (buffManager != null ? buffManager.activeBonusAtk : 0) - (petManager != null ? petManager.activePetBonusAtk : 0));
+    public int BaseDef => Mathf.Max(0, Def_Player - (buffManager != null ? buffManager.activeBonusDef : 0) - (petManager != null ? petManager.activePetBonusDef : 0));
+    public float BaseAtkSpeed => Mathf.Max(0.01f, AtkSpped_Player - (buffManager != null ? buffManager.activeBonusAtkSpeed : 0f) - (petManager != null ? petManager.activePetBonusAtkSpeed : 0f));
+    public float BaseSpeed => Mathf.Max(0.01f, Speed_Player - (buffManager != null ? buffManager.activeBonusSpeed : 0f) - (petManager != null ? petManager.activePetBonusSpeed : 0f));
 
     private bool hasLoadedProgress;
     private Coroutine saveCoroutine;
     private Coroutine deathPanelCoroutine;
     private Coroutine revengeCoroutine;
     private bool saveRequested;
-    private bool isRevengeCountingDown;
 
     public bool HasLoadedProgress => hasLoadedProgress;
 
@@ -122,16 +122,17 @@ public class PlayerStats : MonoBehaviour
 
     private void Start()
     {
-        isDead = false;
-        isRevengeCountingDown = false;
+        if (petManager == null)
+            petManager = FindFirstObjectByType<PetManager>();
 
+        isDead = false;
         if (deathPanel != null)
             deathPanel.SetActive(false);
 
         if (revengeCountdownText != null)
             revengeCountdownText.gameObject.SetActive(false);
 
-        if (YG2.isSDKEnabled || Application.isEditor || 
+        if (YG2.isSDKEnabled || Application.isEditor ||
             Application.platform != RuntimePlatform.WebGLPlayer)
         {
             LoadStats();
@@ -164,8 +165,6 @@ public class PlayerStats : MonoBehaviour
         hasLoadedProgress = true;
 
         ApplyLoadedStatsToGame();
-
-        SaveStats();
         SaveToYandex.NotifyStatsLoaded();
     }
 
@@ -227,8 +226,7 @@ public class PlayerStats : MonoBehaviour
             saveRequested = false;
             yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, saveDelaySeconds));
 
-            YG2.SaveProgress();
-            Debug.Log("[PlayerStats] Прогресс сохранён.");
+            SaveToYandex.RequestCloudSave();
         }
 
         saveCoroutine = null;
@@ -247,7 +245,7 @@ public class PlayerStats : MonoBehaviour
             saveCoroutine = null;
         }
 
-        YG2.SaveProgress();
+        SaveToYandex.FlushCloudSaveNow();
     }
 
     private void OnApplicationPause(bool pauseStatus)
@@ -331,31 +329,41 @@ public class PlayerStats : MonoBehaviour
         if (deathSound != null) deathSound.Play(transform.position);
         else if (hurtVoiceSound != null) hurtVoiceSound.Play(transform.position);
 
-        if (deathPanelCoroutine != null)
+        if (deathPanel != null)
         {
-            StopCoroutine(deathPanelCoroutine);
+            if (deathPanelCoroutine != null)
+                StopCoroutine(deathPanelCoroutine);
+
+            deathPanelCoroutine = StartCoroutine(ShowDeathPanelDelayed());
         }
-        deathPanelCoroutine = StartCoroutine(ShowDeathPanelDelayed());
     }
 
     private IEnumerator ShowDeathPanelDelayed()
     {
-        if (deathPanelDelay > 0f)
-        {
-            yield return new WaitForSeconds(deathPanelDelay);
-        }
+        yield return new WaitForSecondsRealtime(Mathf.Max(0f, deathPanelDelay));
 
-        if (isDead && !isRevengeCountingDown && deathPanel != null)
-        {
+        if (isDead && deathPanel != null)
             deathPanel.SetActive(true);
-        }
 
         deathPanelCoroutine = null;
     }
 
     public void RespawnButton()
     {
-        StopDeathAndRevengeCoroutines();
+        if (deathPanelCoroutine != null)
+        {
+            StopCoroutine(deathPanelCoroutine);
+            deathPanelCoroutine = null;
+        }
+
+        if (revengeCoroutine != null)
+        {
+            StopCoroutine(revengeCoroutine);
+            revengeCoroutine = null;
+        }
+
+        if (revengeCountdownText != null)
+            revengeCountdownText.gameObject.SetActive(false);
 
         TeleportToSpawn();
         currentHealth = maxHealth;
@@ -371,7 +379,7 @@ public class PlayerStats : MonoBehaviour
         if (AtkDmg_Player_Text != null) AtkDmg_Player_Text.text = $"Атака: {AtkDmg_Player}";
         if (Def_Player_Text != null) Def_Player_Text.text = $"Защита: {Def_Player}";
         if (AtkSpped_Player_Text != null) AtkSpped_Player_Text.text = $"Скорость атаки: {AtkSpped_Player:0.#}";
-        if (Speed_Player_Text != null) Speed_Player_Text.text = $"Скорость бега: {Speed_Player}";
+        if (Speed_Player_Text != null) Speed_Player_Text.text = $"Скорость бега: {Speed_Player:0.#}";
 
         int critPercent = Mathf.RoundToInt(Critical_Chance * 100f);
         if (Critical_Chance_Text != null) Critical_Chance_Text.text = $"Шанс Крит. Атаки: {critPercent}%";
@@ -418,11 +426,15 @@ public class PlayerStats : MonoBehaviour
         NextLevelPlayer = currentLevelPlayer + 1;
         expToNextLevel += 10;
 
-        maxHealth += 5;
+        maxHealth += 45;
         currentHealth = maxHealth;
         UpdateHealthUI();
 
         Def_Player += 2;
+
+        if (petManager != null)
+            petManager.ApplyPetBonuses();
+
         UpdatePlayerStatsUI();
 
         if (levelUpSound != null) levelUpSound.Play2D();
@@ -434,44 +446,43 @@ public class PlayerStats : MonoBehaviour
 
     public void Revenge()
     {
-        if (isRevengeCountingDown) return;
-
-        StopDeathAndRevengeCoroutines();
+        if (deathPanelCoroutine != null)
+        {
+            StopCoroutine(deathPanelCoroutine);
+            deathPanelCoroutine = null;
+        }
 
         if (deathPanel != null)
             deathPanel.SetActive(false);
+
+        if (revengeCoroutine != null)
+            StopCoroutine(revengeCoroutine);
 
         revengeCoroutine = StartCoroutine(RevengeCountdownRoutine());
     }
 
     private IEnumerator RevengeCountdownRoutine()
     {
-        isRevengeCountingDown = true;
-
         if (revengeCountdownText != null)
         {
             revengeCountdownText.gameObject.SetActive(true);
+            Color originalColor = revengeCountdownText.color;
 
             for (int i = 3; i >= 1; i--)
             {
                 revengeCountdownText.text = i.ToString();
-                revengeCountdownText.alpha = 1f;
-
                 float elapsed = 0f;
-                float stepDuration = 1f;
 
-                while (elapsed < stepDuration)
+                while (elapsed < 1f)
                 {
                     elapsed += Time.unscaledDeltaTime;
-                    float t = Mathf.Clamp01(elapsed / stepDuration);
-                    revengeCountdownText.alpha = Mathf.Lerp(1f, 0f, t);
+                    float alpha = Mathf.Lerp(1f, 0f, Mathf.Clamp01(elapsed));
+                    revengeCountdownText.color = new Color(originalColor.r, originalColor.g, originalColor.b, alpha);
                     yield return null;
                 }
-
-                revengeCountdownText.alpha = 0f;
             }
 
-            revengeCountdownText.alpha = 1f;
+            revengeCountdownText.color = new Color(originalColor.r, originalColor.g, originalColor.b, 1f);
             revengeCountdownText.gameObject.SetActive(false);
         }
         else
@@ -479,24 +490,10 @@ public class PlayerStats : MonoBehaviour
             yield return new WaitForSecondsRealtime(3f);
         }
 
-        // После окончания отсчёта 3-2-1 персонаж встаёт и восстанавливается
         isDead = false;
-        isRevengeCountingDown = false;
-        revengeCoroutine = null;
 
-        if (movementScript != null) movementScript.enabled = true;
-
-        Vector3 currentPosition = transform.position;
-        if (characterController != null)
-        {
-            characterController.enabled = false;
-            transform.position = currentPosition;
-            characterController.enabled = true;
-        }
-        else
-        {
-            transform.position = currentPosition;
-        }
+        if (movementScript != null)
+            movementScript.enabled = true;
 
         currentHealth = maxHealth;
         UpdateHealthUI();
@@ -505,29 +502,8 @@ public class PlayerStats : MonoBehaviour
 
         if (spawner != null)
             spawner.ClearAllPlaces();
-    }
 
-    private void StopDeathAndRevengeCoroutines()
-    {
-        if (deathPanelCoroutine != null)
-        {
-            StopCoroutine(deathPanelCoroutine);
-            deathPanelCoroutine = null;
-        }
-
-        if (revengeCoroutine != null)
-        {
-            StopCoroutine(revengeCoroutine);
-            revengeCoroutine = null;
-        }
-
-        isRevengeCountingDown = false;
-
-        if (revengeCountdownText != null)
-        {
-            revengeCountdownText.alpha = 1f;
-            revengeCountdownText.gameObject.SetActive(false);
-        }
+        revengeCoroutine = null;
     }
 
     public void TeleportToSpawn()

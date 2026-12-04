@@ -174,7 +174,7 @@ public class SwordPurchaseHandler : MonoBehaviour
         }
         else
         {
-            YG2.SaveProgress();
+            SaveToYandex.RequestCloudSave();
         }
     }
 
@@ -190,5 +190,11 @@ public class SwordPurchaseHandler : MonoBehaviour
         int baseDmg = swords[index].swordDamage > 0 ? swords[index].swordDamage : 20;
         playerStats.AtkDmg_Player = Mathf.Max(1, baseDmg + (swordUpgradeLevel * bonusPerLvl) + tempBuffAtk);
         playerStats.UpdatePlayerStatsUI();
+
+        PetManager pm = FindFirstObjectByType<PetManager>();
+        if (pm != null)
+        {
+            pm.RecalculateOnlyPetAttack();
+        }
     }
 }

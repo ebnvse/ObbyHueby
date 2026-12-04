@@ -33,5 +33,13 @@ namespace YG
         public int bestTrophy = 0;
         public int upgradeScrolls = 0; // Количество свитков улучшения
 
+        public System.Collections.Generic.List<string> unlockedPets = new System.Collections.Generic.List<string>();
+public System.Collections.Generic.List<string> equippedPets = new System.Collections.Generic.List<string>();
+public int petRotationIndex = 0;
+
+
+        public string equippedPetID = "";
+
+
     }
 }

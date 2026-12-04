@@ -125,19 +125,19 @@ public class BuffManager : MonoBehaviour
     public void BuffOfSpeed()
     {
         if (activeBuffs.Contains("SpeedBoost")) return;
-        YG2.RewardedAdvShow(rewardID1, () => TakePlayerBuff("SpeedBoost", 15f, 80f));
+        YG2.RewardedAdvShow(rewardID1, () => TakePlayerBuff("SpeedBoost", 15f, 5));
     }
 
     public void BuffOfAtkSpeed()
     {
         if (activeBuffs.Contains("AttackSpeed")) return;
-        YG2.RewardedAdvShow(rewardID2, () => TakePlayerBuff("AttackSpeed", 1f, 80f));
+        YG2.RewardedAdvShow(rewardID2, () => TakePlayerBuff("AttackSpeed", 1f, 5));
     }
 
     public void BuffOfDamage()
     {
         if (activeBuffs.Contains("AttackBoost")) return;
-        YG2.RewardedAdvShow(rewardID3, () => TakePlayerBuff("AttackBoost", 55f, 80f));
+        YG2.RewardedAdvShow(rewardID3, () => TakePlayerBuff("AttackBoost", 55f, 5));
     }
 
     public void BuffOfDef()
