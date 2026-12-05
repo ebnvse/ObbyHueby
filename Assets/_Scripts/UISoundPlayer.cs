@@ -4,6 +4,14 @@ using UnityEngine;
 public class UISoundPlayer : MonoBehaviour
 {
     [SerializeField] private SoundLibrary soundLibrary;
+
+    [Header("Настройки громкости")]
+    [Tooltip("Базовая громкость всех обычных UI-звуков")]
+    [Range(0f, 2f)] public float defaultVolume = 1f;
+
+    [Tooltip("Повышенная громкость для звуков яиц и питомцев (индексы 10, 11, 12, 13)")]
+    [Range(0f, 3f)] public float petAndEggVolume = 1.5f;
+
     private AudioSource audioSource;
 
     private void Awake()
@@ -14,71 +22,64 @@ public class UISoundPlayer : MonoBehaviour
     // Публичный метод с одним аргументом int — Unity UI поддерживает его в OnClick
     public void PlaySoundByIndex(int index)
     {
-        if (soundLibrary == null) return;
+        if (soundLibrary == null || audioSource == null) return;
 
         AudioClip clip = soundLibrary.GetSound(index);
         if (clip != null)
         {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
+            // Для звуков яиц и питомцев (10 — клик по яйцу, 11 — вылупление, 12 — снятие, 13 — надевание) берём повышенную громкость
+            bool isPetOrEggSound = (index == 10 || index == 11 || index == 12 || index == 13);
+            float volumeToUse = isPetOrEggSound ? petAndEggVolume : defaultVolume;
+
+            audioSource.PlayOneShot(clip, volumeToUse);
         }
     }
+
+    // Перегрузка на случай, если захочется передать точную громкость вручную из любого скрипта
+    public void PlaySoundByIndex(int index, float customVolume)
+    {
+        if (soundLibrary == null || audioSource == null) return;
+
+        AudioClip clip = soundLibrary.GetSound(index);
+        if (clip != null)
+        {
+            audioSource.PlayOneShot(clip, customVolume);
+        }
+    }
+
     public void PlaySeccsedSharpeningSounds()
     {
-        if (soundLibrary == null) return;
-
-        AudioClip clip = soundLibrary.GetSound(3);
-        if (clip != null)
-        {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
-        }
+        PlaySoundWithDefaultVolume(3);
     }
+
     public void PlayFailedSharpeningSounds()
     {
-        if (soundLibrary == null) return;
-
-        AudioClip clip = soundLibrary.GetSound(5);
-        if (clip != null)
-        {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
-        }
+        PlaySoundWithDefaultVolume(5);
     }
 
     public void PlayPickUpSwordSounds()
     {
-        if (soundLibrary == null) return;
-
-        AudioClip clip = soundLibrary.GetSound(6);
-        if (clip != null)
-        {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
-        }
+        PlaySoundWithDefaultVolume(6);
     }
 
     public void PlayBuySomeItem()
     {
-        if (soundLibrary == null) return;
-
-        AudioClip clip = soundLibrary.GetSound(7);
-        if (clip != null)
-        {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
-        }
+        PlaySoundWithDefaultVolume(7);
     }
 
     public void PlayError()
     {
-        if (soundLibrary == null) return;
+        PlaySoundWithDefaultVolume(8);
+    }
 
-        AudioClip clip = soundLibrary.GetSound(8);
+    private void PlaySoundWithDefaultVolume(int index)
+    {
+        if (soundLibrary == null || audioSource == null) return;
+
+        AudioClip clip = soundLibrary.GetSound(index);
         if (clip != null)
         {
-            // PlayOneShot позволяет звукам накладываться друг на друга при быстрых кликах
-            audioSource.PlayOneShot(clip);
+            audioSource.PlayOneShot(clip, defaultVolume);
         }
     }
 }

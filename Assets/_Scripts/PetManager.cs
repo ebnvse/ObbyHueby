@@ -320,4 +320,22 @@ public class PetManager : MonoBehaviour
         YG2.saves.petRotationIndex = nextSlotToReplace;
         SaveToYandex.RequestCloudSave();
     }
+    public void UnequipAllPets()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            string id = activeSlotPets[i];
+            if (!string.IsNullOrEmpty(id) && petLookup.TryGetValue(id, out PetEntry entry) && entry.petModel != null)
+            {
+                entry.petModel.SetActive(false);
+            }
+
+            activeSlotPets[i] = string.Empty;
+        }
+
+        nextSlotToReplace = 0;
+        ApplyPetBonuses();
+        SavePets();
+    }
+
 }

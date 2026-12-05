@@ -551,4 +551,16 @@ public class PlayerStats : MonoBehaviour
         currentHealth = Mathf.Clamp(currentHealth + healAmount, 0, maxHealth);
         UpdateHealthUI();
     }
+    public void AddCustomExp(int amount)
+    {
+        if (!hasLoadedProgress || amount <= 0 || isDead) return;
+
+        currentExp += amount;
+
+        while (currentExp >= expToNextLevel)
+            LevelUp();
+
+        UpdateExpUIImmediate();
+        SaveStats();
+    }
 }

@@ -1,0 +1,392 @@
+fileFormatVersion: 2
+guid: e6eb8662e78ea5778b91afc12b4321da
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier11Mtl
+    second: {fileID: 2100000, guid: c0c111142843abeb6bf88d0568090e79, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier21Mtl
+    second: {fileID: 2100000, guid: 318d009e26b38239fbe6b0bce795fac6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier31Mtl
+    second: {fileID: 2100000, guid: ae55ef11d9e01a037876a43ae8c1f7de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier41Mtl
+    second: {fileID: 2100000, guid: cc11da82e5e5ba5a9a30e255e4f85c71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CursedHallow1Mtl
+    second: {fileID: 2100000, guid: 7a88e9ee33e385406ba7ac25c5baf8f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hallow1Mtl
+    second: {fileID: 2100000, guid: 0180a567f99b7ab85a32c60fa0a73570, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RandomDarkMatterEgg1Mtl
+    second: {fileID: 2100000, guid: 0f7290c258db5399f8ee442b30caacbe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RandomEgg1Mtl
+    second: {fileID: 2100000, guid: a42dbf7cfad54acd6b7ca2bded8866b5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RandomRainbowEgg1Mtl
+    second: {fileID: 2100000, guid: 2153ee73d6a84283f98abd8b21e7945d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Snake1Mtl
+    second: {fileID: 2100000, guid: 810e92385073bccd08303698aa2b952c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier101Mtl
+    second: {fileID: 2100000, guid: eea5b367b575c0a00b14f0b1d21c2afb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier111Mtl
+    second: {fileID: 2100000, guid: 126e840dfb9df66d999845919f91c8d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier11Mtl
+    second: {fileID: 2100000, guid: 199edf99f737d22d3be6200ae6a0bb61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier121Mtl
+    second: {fileID: 2100000, guid: e730980dc288e6478a3417061c734f49, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier131Mtl
+    second: {fileID: 2100000, guid: baf3f7a1c9a6d0bcb94d94a3a4b8c42e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier141Mtl
+    second: {fileID: 2100000, guid: 463da657d3bc335c498272b52c14042a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier151Mtl
+    second: {fileID: 2100000, guid: a7608c9ba9d81e95ab17995e79e34b10, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier161Mtl
+    second: {fileID: 2100000, guid: 646548ad144fba058a732677319ef41f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier171Mtl
+    second: {fileID: 2100000, guid: 0fd529bae99fff01887d5c2974fecd41, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier181Mtl
+    second: {fileID: 2100000, guid: fea860ffc9bac62a2841415146fbcbee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier21Mtl
+    second: {fileID: 2100000, guid: 6e49682ef54051a129a4e17e1387c37d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier31Mtl
+    second: {fileID: 2100000, guid: ad89c56175a47f3d2a1bcd0496665911, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier41Mtl
+    second: {fileID: 2100000, guid: c309e3a9605bf20248e49d8bcf130c42, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier51Mtl
+    second: {fileID: 2100000, guid: d185d57f62e46b39ebc02a893e998b5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier61Mtl
+    second: {fileID: 2100000, guid: 4fc2b51949f2b7fcc831920a036a2be6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier71Mtl
+    second: {fileID: 2100000, guid: 002b5725564ba6308baf5952a570c5af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier81Mtl
+    second: {fileID: 2100000, guid: 1915b097f18b557a999e5a0344d5cf6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tier91Mtl
+    second: {fileID: 2100000, guid: be734367550357b7e83e4ace94df3c65, type: 2}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier11_diff
+    second: {fileID: 2800000, guid: 503bc7cdeeaf8decd9f3c2beb8481782, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier21_diff
+    second: {fileID: 2800000, guid: b1efca11a497aa8159974f29c92e5063, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier31_diff
+    second: {fileID: 2800000, guid: 16e9f20470fd40b03a73d0a3cf325032, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: ChristmasTier41_diff
+    second: {fileID: 2800000, guid: b6d65ef177574323db8e3d1683d33cb6, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: CursedHallow1_diff
+    second: {fileID: 2800000, guid: e1b897f5b42d77ec8b95b103e7883424, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: CursedHallow1_nmap
+    second: {fileID: 2800000, guid: 35ad1f1dcafa461a1a4f85b4cc586051, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Hallow1_diff
+    second: {fileID: 2800000, guid: d76ea7a415937eec09126924ba4ef936, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: RandomDarkMatterEgg1_diff
+    second: {fileID: 2800000, guid: bafab4ef28c219901841afaf98d0cd66, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: RandomEgg1_diff
+    second: {fileID: 2800000, guid: e00c945c9111c3543a95a4f6641ac79e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: RandomRainbowEgg1_diff
+    second: {fileID: 2800000, guid: 7d54eb260442fa7c79cf31af2040966f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Snake1_diff
+    second: {fileID: 2800000, guid: 5e779666c42da58d49a78cdbb303f330, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier101_diff
+    second: {fileID: 2800000, guid: 6e9b4ce20c6c2002e8400eed18944a42, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier111_diff
+    second: {fileID: 2800000, guid: a7fc4af288836a9168b8cb7c17a3251c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier11_diff
+    second: {fileID: 2800000, guid: e32e488ced1eec0eab0ab03c89b8ad39, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier121_diff
+    second: {fileID: 2800000, guid: fce10ac7490c7fbe0a7a3657fd462a23, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier131_diff
+    second: {fileID: 2800000, guid: 222588e4708ce2b15a2381375442db25, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier141_diff
+    second: {fileID: 2800000, guid: 27578ae5050eba33a9772918124f6ba3, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier151_diff
+    second: {fileID: 2800000, guid: 0e518a72528dd6b45be5759524ebdc4d, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier161_diff
+    second: {fileID: 2800000, guid: e26bda3be8cf426998ab565794523ecc, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier171_diff
+    second: {fileID: 2800000, guid: d36e1221b78a053aaabfdbbf9b041ae2, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier181_diff
+    second: {fileID: 2800000, guid: e5b5ca3302e39951295ffe10ed9df652, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier21_diff
+    second: {fileID: 2800000, guid: 680084471185cf8a9b963c6d69bf93d8, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier31_diff
+    second: {fileID: 2800000, guid: 7869149be6d6733f09c547e3305f3dc7, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier41_diff
+    second: {fileID: 2800000, guid: 0b1a399c1f9f7818d81af8d1254371ef, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier51_diff
+    second: {fileID: 2800000, guid: 1049ddaaad8bb241b94fcc474fbee333, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier61_diff
+    second: {fileID: 2800000, guid: e0c05057c1781ac3fb4cadf2b7bef7be, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier71_diff
+    second: {fileID: 2800000, guid: 66fe746b5d70ee68b80dcef7eb8ccdb6, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier81_diff
+    second: {fileID: 2800000, guid: c762962eb454f441183aa3d00630e208, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Tier91_diff
+    second: {fileID: 2800000, guid: fdf8fdb22f2f4d542a17c2d946459ed6, type: 3}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

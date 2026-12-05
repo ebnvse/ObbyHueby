@@ -11,6 +11,8 @@ public class EnemyStats : MonoBehaviour
     public int maxHealth = 100;
     public int currentHealth;
     public bool isDead;
+    [Tooltip("Включи для манекена в зоне авто-фарма — враг будет получать удары и цифры урона, но не умрёт")]
+    public bool isInvulnerable = false;
     public TextMeshProUGUI textEnemyLevel;
 
     [Header("UI Здоровья врага")]
@@ -98,24 +100,36 @@ public class EnemyStats : MonoBehaviour
     public int CalculationAtackDamageEnemy(int Enemy_Atack, int Player_Def)
     {
         float safeDef = Mathf.Max(0f, Player_Def);
-        // При 100 защиты урон режется на 50%, при 300 — на 75% и т.д.
         float damageMultiplier = 100f / (100f + safeDef);
         int finalDamage = Mathf.RoundToInt(Enemy_Atack * damageMultiplier);
 
         return Mathf.Max(1, finalDamage);
     }
 
-
-
     public void TakeDamage(int damage)
     {
-        currentHealth -= damage;
-        currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
-
         if (healthBarObject != null && !healthBarObject.activeSelf)
         {
             healthBarObject.SetActive(true);
         }
+
+        // Если враг неуязвим (манекен в зоне авто-фарма) — проигрываем реакцию и звук удара, но здоровье не тратим
+        if (isInvulnerable)
+        {
+            currentHealth = maxHealth;
+            UpdateHealthUI();
+
+            if (enemyAI != null)
+            {
+                enemyAI.OnTakeDamage();
+            }
+
+            PlayHurtSound();
+            return;
+        }
+
+        currentHealth -= damage;
+        currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
 
         UpdateHealthUI();
 

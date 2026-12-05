@@ -11,20 +11,24 @@ public class EggBuyTrigger : MonoBehaviour
     public UISoundPlayer uiSoundPlayer;
 
     [Header("Настройки яйца и питомца")]
-    [Tooltip("Уникальный ID питомца (должен совпадать с ID в PetManager)")]
+    [Tooltip("Уникальный ID питомца (должен совпадать с petID в PetManager)")]
     public string petID = "pet_1";
     [Tooltip("Цена яйца в трофеях")]
     public int trophyPrice = 10;
-    [Tooltip("Спрайт этого яйца для UI-окна")]
-    public Sprite eggUiSprite;
+    [Tooltip("Заранее выставленный объект этого яйца внутри камеры (будет включаться на 4 клика)")]
+    public GameObject eggObjectInCamera;
 
-    [Header("3D-текст цены на стенде (необязательно)")]
-    public TextMeshProUGUI standPriceText;
+    [Header("Звуки (индексы из SoundLibrary)")]
+    [Tooltip("Индекс звука при надевании уже купленного питомца")]
+    public int equipSoundIndex = 13;
 
-    [Header("Материалы кнопки/стенда (Не куплен -> Куплен)")]
+    [Header("Визуал стенда/кнопки (смена цвета при покупке)")]
     public Renderer customButtonRenderer;
     public Material notBoughtMaterial;
     public Material boughtMaterial;
+
+    [Header("3D-текст цены на стенде (необязательно)")]
+    public TextMeshProUGUI standPriceText;
 
     private Renderer buttonRenderer;
     private bool isPlayerInside = false;
@@ -38,12 +42,12 @@ public class EggBuyTrigger : MonoBehaviour
 
     private void OnEnable()
     {
-        YG2.onGetSDKData += UpdateStandUI;
+        YG2.onGetSDKData += RefreshVisualState;
     }
 
     private void OnDisable()
     {
-        YG2.onGetSDKData -= UpdateStandUI;
+        YG2.onGetSDKData -= RefreshVisualState;
     }
 
     private void Start()
@@ -60,12 +64,18 @@ public class EggBuyTrigger : MonoBehaviour
         if (uiSoundPlayer == null)
             uiSoundPlayer = FindFirstObjectByType<UISoundPlayer>(FindObjectsInactive.Include);
 
-        UpdateStandUI();
+        if (eggObjectInCamera != null)
+            eggObjectInCamera.SetActive(false);
+
+        RefreshVisualState();
     }
 
     private void OnValidate()
     {
-        UpdateStandUI();
+        if (standPriceText != null)
+        {
+            standPriceText.text = FormatNumber(trophyPrice);
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -73,7 +83,7 @@ public class EggBuyTrigger : MonoBehaviour
         if (!other.CompareTag("Player") || isPlayerInside) return;
         isPlayerInside = true;
 
-        HandleTriggerEnter();
+        TryInteractWithEgg();
     }
 
     private void OnTriggerExit(Collider other)
@@ -82,29 +92,30 @@ public class EggBuyTrigger : MonoBehaviour
         isPlayerInside = false;
     }
 
-    private void HandleTriggerEnter()
+    public void TryInteractWithEgg()
     {
-        if (petManager == null || eggHatchUI == null) return;
-        if (eggHatchUI.IsHatching) return;
+        if (petManager == null)
+            petManager = FindFirstObjectByType<PetManager>(FindObjectsInactive.Include);
 
-        // 1. Если питомец уже куплен ранее
-        if (petManager.IsPetUnlocked(petID))
+        if (eggHatchUI != null && eggHatchUI.IsHatching)
+            return;
+
+        // 1. Если питомец уже куплен ранее — бесплатно надеваем его и проигрываем звук 13
+        if (petManager != null && petManager.IsPetUnlocked(petID))
         {
-            // Если он ещё не в слоте — бесплатно надеваем его (с ротацией 1 -> 2 -> 3 -> 1)
             if (!petManager.IsPetEquipped(petID))
             {
                 petManager.EquipPet(petID);
-
-                if (uiSoundPlayer != null)
-                    uiSoundPlayer.PlayPickUpSwordSounds();
+                if (uiSoundPlayer != null && equipSoundIndex >= 0)
+                    uiSoundPlayer.PlaySoundByIndex(equipSoundIndex);
             }
 
-            UpdateStandUI();
+            RefreshVisualState();
             return;
         }
 
-        // 2. Если питомец ещё не куплен — проверяем трофеи
-        if (trophyManager == null) return;
+        // 2. Если питомец ещё не куплен — проверяем трофеи и запускаем вылупление
+        if (trophyManager == null || eggHatchUI == null) return;
 
         if (trophyManager.currenTrophy < trophyPrice)
         {
@@ -113,29 +124,32 @@ public class EggBuyTrigger : MonoBehaviour
             return;
         }
 
-        // Списываем трофеи
         trophyManager.Take(trophyPrice);
 
-        // Звук покупки
         if (uiSoundPlayer != null)
             uiSoundPlayer.PlayBuySomeItem();
 
-        // Запускаем 5 кликов по яйцу, после которых питомец сохранится, наденется и стенд перекрасится
-        eggHatchUI.StartHatching(eggUiSprite, petID, UpdateStandUI);
+        SetStandMaterial(true);
+
+        eggHatchUI.StartHatching(eggObjectInCamera, petID);
     }
 
-    public void UpdateStandUI()
+    public void RefreshVisualState()
     {
         bool isUnlocked = petManager != null && petManager.IsPetUnlocked(petID);
+        SetStandMaterial(isUnlocked);
 
         if (standPriceText != null)
         {
             standPriceText.text = FormatNumber(trophyPrice);
         }
+    }
 
+    private void SetStandMaterial(bool isBought)
+    {
         if (buttonRenderer != null && notBoughtMaterial != null && boughtMaterial != null)
         {
-            buttonRenderer.sharedMaterial = isUnlocked ? boughtMaterial : notBoughtMaterial;
+            buttonRenderer.sharedMaterial = isBought ? boughtMaterial : notBoughtMaterial;
         }
     }
 

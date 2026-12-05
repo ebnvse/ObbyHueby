@@ -111,6 +111,8 @@ public class AttackController : MonoBehaviour
     [SerializeField] private Transform healEffectSpawnPoint;
     [SerializeField] private bool attachHealEffectToPlayer = true;
     [SerializeField] private float healEffectDuration = 2f;
+    [HideInInspector] public bool isAutoAttacking = false;
+
 
     private readonly HashSet<EnemyStats> hitEnemies = new HashSet<EnemyStats>();
 
@@ -124,6 +126,10 @@ public class AttackController : MonoBehaviour
 
     private void Update()
     {
+        if (isAutoAttacking && !isAttacking && !isCastingHeal)
+        {
+            Attack();
+        }
         if (isAbilityOnCooldown)
         {
             abilityCooldownTimer -= Time.deltaTime;

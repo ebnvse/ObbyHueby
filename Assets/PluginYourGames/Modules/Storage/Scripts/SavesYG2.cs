@@ -39,6 +39,8 @@ public int petRotationIndex = 0;
 
 
         public string equippedPetID = "";
+        public List<string> boughtAutoFarmZones = new List<string>();
+
 
 
     }
